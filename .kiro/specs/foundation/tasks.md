@@ -113,7 +113,7 @@
   - _Boundary: Config_
   - _Requirements: 1.4, 8.4, 8.5_
 
-- [ ] 4.2 ログを実装する
+- [x] 4.2 ログを実装する
   - 構造化(JSON)ログをファイルと標準出力に出す。予期しないエラーは、発生時刻・操作名・リクエスト ID(呼び出し側が渡す)・種別・スタックを記録する
   - パスワード・トークン・秘密情報にあたる項目は記録から除外する。環境変数の値は出さず、名前のみとする
   - 完了の状態: 秘密情報を含むオブジェクトを記録しても該当項目がログに出ないこと、エラー記録に必要な項目が含まれることを確認する結合テストが成功する
@@ -315,3 +315,4 @@
 - decimalText: 先頭ゼロは整数桁に数える。`unchangedFrom` と一致する間は小数桁のみ拡張(整数桁・exclusiveMin は有効)。`fracDigits=0` でも一致すれば保存値の小数桁まで許容する(5.9 を 5.4 より優先)。数値エラーの文言は要件・設計に指定がなく最小案(画面実装時に確認)。
 - `SETTING_DEFAULTS.hanteiKijun` はリテラル `'0'`(DecimalText ではない)。4.9 で DecimalText として使うときは `parseHanteiKijun` を通すか変換すること。設定のキー関連は `keys.ts`、既定値と解析は `rules.ts` の 2 ファイルから import する。
 - `loadConfig` の引数型は `EnvSource`(`Readonly<Record<string, string | undefined>>`)。設計の `NodeJS.ProcessEnv` は Next の型で NODE_ENV が必須になるため。`process.env` はそのまま渡せる。保存先は相対パスを許容(E2E が使う)。`\\` または `//` 始まりは不正(拡張パス `\\?\` も含む)。
+- ログ(4.2): 秘密のマスクは `src/server/logging/sanitize.ts` のキー名ベースの再帰処理(pino の redact は不採用。ハイフン付きキー・表記ゆれを網羅できないため)。password/passwd/token/secret/authorization/cookie/api[-_]?key/credential を含むキー(大文字小文字無視)と `env`・`environment` を `[Redacted]` にする。文字列の値の中身(`err.message` 内の `password=XXX`、環境変数の値を別名のフィールドへコピーしたもの)は防げない。呼び出し側は環境変数の値をエラーのプロパティやメッセージに入れないこと。ネスト 8 階層超は `[Truncated]`。ローテーションなし(運用側で対応)。`serverExternalPackages` への pino 追加は、最初の呼び出し元(5.1)で `next build`/`start` を再確認すること。Map/Set の中身は出力されない。

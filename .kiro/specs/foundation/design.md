@@ -527,7 +527,7 @@ export function readCompanyName(db: Db): string;                           // �
 export function getLogger(): import('pino').Logger;
 export function logUnexpected(context: { readonly operation: string; readonly requestId: string }, error: unknown): void;
 ```
-- ファイル(`LOG_DIR`)と標準出力に JSON で出す。`redact` に `password`、`token`、`secret`、`authorization` 等のパスを指定する(9.4)
+- ファイル(`LOG_DIR`/`app.log`)と標準出力に JSON で出す。秘密情報は自前の再帰 sanitize(`sanitize.ts`)で、キー名の部分一致(大文字小文字を無視)により `[Redacted]` にする。環境変数をまとめて持つ `env`・`environment` 項目も同様(9.4)
 - 記録項目: 発生時刻・操作名・リクエスト ID・エラーの種別とスタック(9.2)
 
 #### DefineAction(`src/server/actions/define-action.ts`)
