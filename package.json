@@ -17,7 +17,8 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "script:check": "tsx scripts/check-runner.ts"
+    "script:check": "tsx scripts/check-runner.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
