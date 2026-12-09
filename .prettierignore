@@ -5,3 +5,5 @@ package-lock.json
 .kiro
 .claude
 docs
+CLAUDE.md
+AGENTS.md
