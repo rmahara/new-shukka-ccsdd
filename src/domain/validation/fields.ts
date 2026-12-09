@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { toDecimal, type DecimalText } from '@/domain/numeric/decimal';
 import { countFracDigits } from '@/domain/numeric/decimal-text';
+import { dateText, timeText } from './date-time-fields';
 import { messages } from './messages';
 
 const CODE_PATTERN = /^[A-Za-z0-9-]+$/;
@@ -102,4 +103,12 @@ const decimalText = (
       return decimal;
     });
 
-export const fields = { requiredText, optionalText, decimalText, codeText, requiredSelect };
+export const fields = {
+  requiredText,
+  optionalText,
+  decimalText,
+  dateText,
+  timeText,
+  codeText,
+  requiredSelect,
+};

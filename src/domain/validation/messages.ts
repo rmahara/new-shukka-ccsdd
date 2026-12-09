@@ -12,4 +12,10 @@ export const messages = {
       : `${label}は整数 ${intDigits} 桁、小数 ${fracDigits} 桁以内の数値で入力してください。`,
   decimalGreaterThan: (label: string, min: string): string =>
     `${label}は ${min} より大きい値で入力してください。`,
+  dateFormat: (label: string, example: string): string =>
+    `${label}は yyyy-MM-dd の形で入力してください(例: ${example})。`,
+  dateYearRange: (label: string, min: number, max: number, example: string): string =>
+    `${label}の年は ${min}〜${max} の範囲で入力してください(例: ${example})。`,
+  timeFormat: (label: string, example: string): string =>
+    `${label}は HH:mm の形で入力してください(例: ${example})。`,
 } as const;
