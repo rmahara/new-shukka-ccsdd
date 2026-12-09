@@ -42,7 +42,7 @@
   - _Requirements: 5.11, 9.1_
 
 - [ ] 3. 純粋ロジック(domain): 数値・コード照合・入力検証・設定
-- [ ] 3.1 10進演算と丸めを実装する
+- [x] 3.1 10進演算と丸めを実装する
   - 業務数値は2進浮動小数を使わない専用の10進型で扱い、精度は 28 桁、丸めは 0 から遠ざかる四捨五入とする。加減乗除を提供する
   - 小数は文字列のブランド型で受け渡す。数値型(number)を渡すと実行時にエラーとなり、型でも受け付けない
   - 指定桁への丸めを提供する。値なしは値なしのまま、丸めた結果が負のゼロなら0にする
@@ -307,3 +307,5 @@
 - better-sqlite3 13 系はビルド済みバイナリを同梱するが、`binding.gyp` があるため npm が暗黙に `node-gyp rebuild` を実行し、C++ ツールセットのない環境(この PC)で `npm ci` が失敗する。`.npmrc` の `ignore-scripts=true` で回避している。サーバーへの導入手順でも `npm ci`(`.npmrc` 同梱)を使うこと。
 - Prettier はルートの `CLAUDE.md` / `AGENTS.md` を書き換えるため `.prettierignore` で除外している。
 - E2E の一時保存先 `test-results/e2e-data` は実行間で掃除されない。7.2/8.2 で実 DB を使う際は、実行前に削除する手順(globalSetup など)を入れること。
+- ESLint の `no-restricted-imports` は後勝ちでマージされない。ファイル群ごとに禁止の全体を指定する(`eslint.config.mjs`)。動的 import の検出は `decimal.js` のみで、domain から `import('react')` 等を書く抜けは残る(層規則の強化は別途検討)。
+- `FieldErrors` の定義は `src/domain/result.ts`(依存方向のため)。3.4 の Validation はここから再公開する。

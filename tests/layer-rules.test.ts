@@ -31,6 +31,38 @@ describe('層の依存規則(静的チェック)', () => {
     expect(rules).toContain('no-restricted-imports');
   });
 
+  it('入り口以外から decimal.js を読み込むとエラーになる', async () => {
+    for (const file of [
+      'src/domain/a.ts',
+      'src/domain/numeric/other.ts',
+      'src/ui/a.tsx',
+      'src/server/a.ts',
+      'src/app/a.ts',
+      'scripts/a.ts',
+      'tests/a.ts',
+      'e2e/a.ts',
+      'next.config.ts',
+    ]) {
+      const rules = await lint(file, "import D from 'decimal.js';\nexport const y = D;\n");
+      expect(rules, file).toContain('no-restricted-imports');
+    }
+  });
+
+  it('動的 import でも decimal.js の直接読み込みはエラーになる', async () => {
+    for (const file of ['src/domain/a.ts', 'src/ui/a.tsx', 'src/server/a.ts', 'tests/a.ts']) {
+      const rules = await lint(file, "export const y = import('decimal.js');\n");
+      expect(rules, file).toContain('no-restricted-syntax');
+    }
+  });
+
+  it('専用の入り口(domain/numeric/decimal.ts)は decimal.js を読み込める', async () => {
+    const rules = await lint(
+      'src/domain/numeric/decimal.ts',
+      "import D from 'decimal.js';\nexport const y = D;\n",
+    );
+    expect(rules).toEqual([]);
+  });
+
   it('any を使うとエラーになる', async () => {
     const rules = await lint('src/domain/a.ts', 'export const y: any = 1;\n');
     expect(rules).toContain('@typescript-eslint/no-explicit-any');
