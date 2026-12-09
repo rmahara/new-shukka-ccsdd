@@ -186,7 +186,7 @@
   - _Boundary: Seed_
   - _Requirements: 3.1, 3.3, 3.4_
 
-- [ ] 4.11 出荷系のサンプルデータを定義する
+- [x] 4.11 出荷系のサンプルデータを定義する
   - 現行のサンプル(出荷予定 15、出荷指示配合値 2、出荷実績 36、動荷重 66 バッチ)を移植する。同日・同契約で枝番が分かれる予定、合否判定の不合格、判定の境界値のケースを含める
   - 完了の状態: 件数が期待どおりで、マスタ系と合わせて外部キー・一意制約・形式の検査を満たして挿入できることを確認するテストが成功する
   - _Depends: 4.7, 4.10_
@@ -324,3 +324,4 @@
 - DB エラー分類(4.8): `mapDbError(error)` は `{ kind }` のみ返す(message/スタックは含めない。記録は 5.2 の `logUnexpected`)。コードは完全一致集合+「基本コード_大文字英数字の拡張」で判定。`SQLITE_READONLY`/`FULL`/`NOTADB`/`CORRUPT` は設計にないため unexpected。9.3 の「接続不可」に含めるべきか(READONLY/NOTADB/CORRUPT は unavailable 寄り)は 5.2 の固定文言設計時に判断する。`openDatabase` は親ディレクトリを自動作成するため、CANTOPEN のテストはディレクトリそのものを保存先に渡す。
 - 設定リポジトリ(4.9): `writeSetting` は検証しない(6.4/6.5 の保存拒否は呼び出し側=後続 spec が `parseHanteiKijun`/`parseGosaInjiKeta` を通してから書く)。UPSERT は `setting_value` のみ更新し `remarks` を保持。`setting_value` が NULL の行は未登録扱い。`readHanteiKijun` の既定値解析失敗時の throw は現状到達不能(将来 domain の既定値が変わったときのみ顕在化)。
 - シード(4.10): データは `src/server/db/seed/data-masters.ts`(`SEED_SETTINGS`/`SEED_BINS`/`SEED_CONTRACTS`/`SEED_MIXES`/`SEED_MIX_BIN_AMOUNTS`、すべて readonly、小数は文字列)。元ソースは legacy-shukka の `Common/DbInitSample.cs`(ユーザーが架空データと明言済みのため参照可)。`input_amount` が null の行は現行どおり。4.11 は契約コード K001〜K006・配合番号・ビン番号 1〜13 を参照する。
+- シード出荷系(4.11): `data-shipment.ts`(予定・指示配合値・実績)、`data-shipment-batch-builder.ts`(`batch()` が空白区切りの小数文字列を 66 バッチ=536 行に展開、個数不一致は例外)、`data-shipment-batches-{a,b}.ts` と `data-shipment-batches.ts`(`SEED_BATCH_RECORDS`)。日付は現行どおり固定(2026-12-01〜12-04、12-07)。4.12 は挿入順(契約・配合・ビン・設定 → 配合表単位量 → 予定 → 指示配合値 → 実績 → 動荷重)で投入し、これらをまとめる index を作る。判定の境界値ケース(12/03 002-02-01 のセメント +1.0036%)の丸め前後の扱いは tanniryo-calc が確認する。
