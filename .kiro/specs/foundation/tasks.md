@@ -136,7 +136,7 @@
   - _Boundary: Transaction_
   - _Requirements: 2.9, 8.1, 8.2_
 
-- [ ] 4.5 マイグレーションの仕組みを実装する
+- [x] 4.5 マイグレーションの仕組みを実装する
   - 前進のみの SQL ファイルを、ファイル名(`YYYYMMDDHHMM_名前.sql`)の辞書順に適用する。適用の記録の入れ物(適用済みの ID とチェックサム)は、この仕組み自身が最初に作る
   - 未適用のものだけを適用し、各ファイルは1トランザクションで適用して失敗時は取り消す。適用済みファイルが書き換えられていた場合は適用を中止してエラーにする
   - 現在適用済みの最新のバージョンを取得する手段を公開する(ヘルスチェックが使う)
@@ -318,3 +318,4 @@
 - ログ(4.2): 秘密のマスクは `src/server/logging/sanitize.ts` のキー名ベースの再帰処理(pino の redact は不採用。ハイフン付きキー・表記ゆれを網羅できないため)。password/passwd/token/secret/authorization/cookie/api[-_]?key/credential を含むキー(大文字小文字無視)と `env`・`environment` を `[Redacted]` にする。文字列の値の中身(`err.message` 内の `password=XXX`、環境変数の値を別名のフィールドへコピーしたもの)は防げない。呼び出し側は環境変数の値をエラーのプロパティやメッセージに入れないこと。ネスト 8 階層超は `[Truncated]`。ローテーションなし(運用側で対応)。`serverExternalPackages` への pino 追加は、最初の呼び出し元(5.1)で `next build`/`start` を再確認すること。Map/Set の中身は出力されない。
 - 接続(4.3): `openDatabase(path, { busyTimeoutMs? })` は WAL にできない場合(`journal_mode` が `wal` 以外。`:memory:` は `memory` も可)は例外にする(ネットワーク共有対策の最後の防壁)。`getDb()` は `loadConfig(process.env)` が失敗すると例外を投げる(7.1 の起動初期化が先に設定を検証する前提)。`Db` 型は `Database.Database`。
 - トランザクション(4.4): `runInTransaction(db, fn)` は設計の `(fn)` から `db` 引数を足した署名(2 接続のテストのため。通常は `getDb()` を渡す。design.md も更新済み)。fn は同期のみ(Promise を返すと型エラー、実行時は例外で取消)。入れ子は SAVEPOINT。busy は `code: 'SQLITE_BUSY'` のまま再送出し、分類は 4.8。5.1(defineAction)は `runInTransaction(getDb(), ...)` で呼ぶこと。
+- マイグレーション(4.5): `applyMigrations(db, dir)` / `getSchemaVersion(db)`(表が無くても null)/ `npm run db:migrate`。id は拡張子なしファイル名、ファイル名規則 `^\d{12}_[a-z0-9_]+\.sql$`(ドット始まりは除外、他の不一致は例外)。チェックサムは BOM 除去・LF 正規化後の SHA-256。適用は `BEGIN IMMEDIATE` 内で記録を再確認し、並行起動の後発は何もしない(4 プロセス同時起動で確認済み)。SQL 内に `BEGIN/COMMIT` は書けず、`PRAGMA foreign_keys` はトランザクション内で効かない(テーブル再作成型は将来別途設計)。`migrations/` のビルド後の実行場所からの解決は 7.1 で確認すること。確認用の `script:check`/`check-runner.ts` は削除済み(`db:migrate` が `@/` 別名の実行を実証)。
