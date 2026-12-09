@@ -202,7 +202,7 @@
   - _Requirements: 3.1, 3.2, 3.5, 3.6_
 
 - [ ] 5. サーバーアクション: 共通ラッパー
-- [ ] 5.1 検証とトランザクションを行う共通ラッパーを実装する
+- [x] 5.1 検証とトランザクションを行う共通ラッパーを実装する
   - 画面と同じスキーマでサーバー側の入力を再検証し、失敗は項目別エラー(validation)として返す。成功した入力でトランザクション内の処理を実行する
   - 重複(conflict: 新規状態で既存キーを登録)は「すでに登録されています」、更新対象がすでに削除されている場合(not_found)は「ほかの利用者が削除した可能性がある」こと、存在しない親の参照や使用中データの削除(reference)は「関連するデータがあるため操作できない」ことを示す結果に変換する。業務画面が3種の文言を上書きできる
   - 完了の状態: 検証失敗・重複・参照・削除済みの各ケースが、例外ではなく結果として返ることを確認する結合テストが成功する
@@ -326,3 +326,4 @@
 - シード(4.10): データは `src/server/db/seed/data-masters.ts`(`SEED_SETTINGS`/`SEED_BINS`/`SEED_CONTRACTS`/`SEED_MIXES`/`SEED_MIX_BIN_AMOUNTS`、すべて readonly、小数は文字列)。元ソースは legacy-shukka の `Common/DbInitSample.cs`(ユーザーが架空データと明言済みのため参照可)。`input_amount` が null の行は現行どおり。4.11 は契約コード K001〜K006・配合番号・ビン番号 1〜13 を参照する。
 - シード出荷系(4.11): `data-shipment.ts`(予定・指示配合値・実績)、`data-shipment-batch-builder.ts`(`batch()` が空白区切りの小数文字列を 66 バッチ=536 行に展開、個数不一致は例外)、`data-shipment-batches-{a,b}.ts` と `data-shipment-batches.ts`(`SEED_BATCH_RECORDS`)。日付は現行どおり固定(2026-12-01〜12-04、12-07)。4.12 は挿入順(契約・配合・ビン・設定 → 配合表単位量 → 予定 → 指示配合値 → 実績 → 動荷重)で投入し、これらをまとめる index を作る。判定の境界値ケース(12/03 002-02-01 のセメント +1.0036%)の丸め前後の扱いは tanniryo-calc が確認する。
 - シード投入(4.12): `seedSampleData(db)` は `runInTransaction` 内で全 9 業務テーブルの空判定と投入を行う(`schema_migrations` は対象外)。識別子は固定定数 `TABLE_SEEDS` のみ、値は束縛。`npm run db:seed` は先に `applyMigrations` し、skipped でも終了コード 0。起動側(7.1)からは呼ばない(7.1 でテストにより固定する)。
+- defineAction(5.1): `createAction({ getDb })` が実体、`defineAction` は既定で `getDb()`(テストは一時 DB を注入)。`classifyError` が 5.2 の差し替え点(busy/unavailable/ログ/`revalidate` は 5.2。現状は unexpected の固定文言)。FormData は `Object.fromEntries` 相当で、同名キーが複数なら配列・1 つなら単独値(配列スキーマには `z.preprocess` 等が必要)、File は加工せず渡す。`'use server'` はこのファイルに付けず、各 spec の actions ファイルが付ける。handler は同期のみ。pino の `serverExternalPackages` 再確認は `logUnexpected` を import する 5.2 で行う。バンドルでの `NotFoundError` の `instanceof` 二重化に備え、`name` の併用を 5.2 で検討する。
