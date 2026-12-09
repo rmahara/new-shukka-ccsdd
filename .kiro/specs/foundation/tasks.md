@@ -129,7 +129,7 @@
   - _Boundary: Connection_
   - _Requirements: 1.5, 2.6, 8.1_
 
-- [ ] 4.4 書き込みトランザクションを実装する
+- [x] 4.4 書き込みトランザクションを実装する
   - 書き込みは、開始時に書き込みロックを取得するトランザクションで実行し、途中で例外が起きたら全体を取り消す
   - 完了の状態: 途中で例外を投げると全体が取り消されること、一方の接続が書き込みトランザクションを開いている間は、もう一方の書き込みが待ち時間(テストでは短く設定)の後に失敗すること、先のトランザクションが終了した後の「最大値+1」の採番が重複しないことを確認する結合テストが成功する
   - _Depends: 4.3_
@@ -317,3 +317,4 @@
 - `loadConfig` の引数型は `EnvSource`(`Readonly<Record<string, string | undefined>>`)。設計の `NodeJS.ProcessEnv` は Next の型で NODE_ENV が必須になるため。`process.env` はそのまま渡せる。保存先は相対パスを許容(E2E が使う)。`\\` または `//` 始まりは不正(拡張パス `\\?\` も含む)。
 - ログ(4.2): 秘密のマスクは `src/server/logging/sanitize.ts` のキー名ベースの再帰処理(pino の redact は不採用。ハイフン付きキー・表記ゆれを網羅できないため)。password/passwd/token/secret/authorization/cookie/api[-_]?key/credential を含むキー(大文字小文字無視)と `env`・`environment` を `[Redacted]` にする。文字列の値の中身(`err.message` 内の `password=XXX`、環境変数の値を別名のフィールドへコピーしたもの)は防げない。呼び出し側は環境変数の値をエラーのプロパティやメッセージに入れないこと。ネスト 8 階層超は `[Truncated]`。ローテーションなし(運用側で対応)。`serverExternalPackages` への pino 追加は、最初の呼び出し元(5.1)で `next build`/`start` を再確認すること。Map/Set の中身は出力されない。
 - 接続(4.3): `openDatabase(path, { busyTimeoutMs? })` は WAL にできない場合(`journal_mode` が `wal` 以外。`:memory:` は `memory` も可)は例外にする(ネットワーク共有対策の最後の防壁)。`getDb()` は `loadConfig(process.env)` が失敗すると例外を投げる(7.1 の起動初期化が先に設定を検証する前提)。`Db` 型は `Database.Database`。
+- トランザクション(4.4): `runInTransaction(db, fn)` は設計の `(fn)` から `db` 引数を足した署名(2 接続のテストのため。通常は `getDb()` を渡す。design.md も更新済み)。fn は同期のみ(Promise を返すと型エラー、実行時は例外で取消)。入れ子は SAVEPOINT。busy は `code: 'SQLITE_BUSY'` のまま再送出し、分類は 4.8。5.1(defineAction)は `runInTransaction(getDb(), ...)` で呼ぶこと。

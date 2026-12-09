@@ -451,7 +451,7 @@ export type Db = import('better-sqlite3').Database;
 export function openDatabase(path: string): Db;      // PRAGMA 設定済み。テストは一時ファイルを渡す
 export function getDb(): Db;                          // 起動時に初期化された単一接続
 
-export function runInTransaction<T>(fn: (tx: Db) => T): T; // BEGIN IMMEDIATE。例外でロールバック(2.9)
+export function runInTransaction<T>(db: Db, fn: (tx: Db) => T): T; // BEGIN IMMEDIATE。例外でロールバック(2.9)。db は呼び出し側が渡す(通常は getDb())。fn は同期のみ(Promise を返すと型エラー・実行時は例外で取消)
 
 export type DbErrorKind = 'conflict' | 'reference' | 'busy' | 'unavailable' | 'unexpected';
 export function mapDbError(error: unknown): { readonly kind: DbErrorKind };
