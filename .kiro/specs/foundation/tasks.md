@@ -155,7 +155,7 @@
   - _Boundary: Schema_
   - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.8_
 
-- [ ] 4.7 出荷系テーブルの初回スキーマを作る
+- [x] 4.7 出荷系テーブルの初回スキーマを作る
   - 出荷予定、出荷指示配合値、出荷実績、動荷重の各テーブルを、設計の論理データモデルどおりに作る
   - 初回マイグレーションの2つ目のファイルとして追加する(4.6 のファイルは変更しない)
   - 同日・同契約・同配合の出荷予定を一意にする。日付と時刻の列は形式の検査(`yyyy-MM-dd`、`HH:mm`)を持つ。親の削除は外部キーで制限する
@@ -320,3 +320,4 @@
 - トランザクション(4.4): `runInTransaction(db, fn)` は設計の `(fn)` から `db` 引数を足した署名(2 接続のテストのため。通常は `getDb()` を渡す。design.md も更新済み)。fn は同期のみ(Promise を返すと型エラー、実行時は例外で取消)。入れ子は SAVEPOINT。busy は `code: 'SQLITE_BUSY'` のまま再送出し、分類は 4.8。5.1(defineAction)は `runInTransaction(getDb(), ...)` で呼ぶこと。
 - マイグレーション(4.5): `applyMigrations(db, dir)` / `getSchemaVersion(db)`(表が無くても null)/ `npm run db:migrate`。id は拡張子なしファイル名、ファイル名規則 `^\d{12}_[a-z0-9_]+\.sql$`(ドット始まりは除外、他の不一致は例外)。チェックサムは BOM 除去・LF 正規化後の SHA-256。適用は `BEGIN IMMEDIATE` 内で記録を再確認し、並行起動の後発は何もしない(4 プロセス同時起動で確認済み)。SQL 内に `BEGIN/COMMIT` は書けず、`PRAGMA foreign_keys` はトランザクション内で効かない(テーブル再作成型は将来別途設計)。`migrations/` のビルド後の実行場所からの解決は 7.1 で確認すること。確認用の `script:check`/`check-runner.ts` は削除済み(`db:migrate` が `@/` 別名の実行を実証)。
 - スキーマ(4.6): マスタ系は `migrations/202612090001_init_masters.sql`。NOT NULL は主キーと `bins.material_kind`/`weigh_decimals`(既定 0)/`is_active`(既定 1)のみ(現行どおり。必須化は master-data の責務)。値範囲・数値文字列形式の CHECK は付けない(日付・時刻の形式 CHECK は出荷系 4.7)。`bin_symbol` の一意制約は master-data が追加。列名・NOT NULL を固定するテストは 4.7 のテスト整備でまとめて強化してよい。
+- 出荷系スキーマ(4.7): `migrations/202612090002_init_shipment.sql`。日付は `GLOB AND date(col) IS col`(実在する月日まで。`=` だと不正値で `date()` が NULL になり CHECK を素通りするため `IS`)、時刻は 00:00〜23:59 の GLOB 2 式(NULL 可)。UNIQUE(`ship_date`,`contract_code`,`mix_no`) は NULL を弾かないので、予定の契約・配合の必須はアプリ検証(shukka-flow)が担う。`batch_no` の英名は現行 BATCH_NO からの命名。値範囲・数値形式の CHECK は付けない方針は 4.6 と同じ。

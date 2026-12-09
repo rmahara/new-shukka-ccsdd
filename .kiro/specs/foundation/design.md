@@ -477,7 +477,7 @@ export function mapDbError(error: unknown): { readonly kind: DbErrorKind };
 - Risks: Windows での better-sqlite3 導入。最初のタスクで確認する
 
 #### Schema(`migrations/202612090001_init_masters.sql`、`202612090002_init_shipment.sql`)
-全テーブルは STRICT。FK と UNIQUE を宣言する(現行は未宣言)。日付・時刻列は `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')`、`CHECK (col GLOB '[0-2][0-9]:[0-5][0-9]')` で形式を守る(2.7)。小数列は TEXT(2.8)。
+全テーブルは STRICT。FK と UNIQUE を宣言する(現行は未宣言)。日付列は `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(col) IS col)`(実在する月日まで DB で守る。不正値では `date()` が NULL を返し、`=` だと CHECK を素通りするため `IS` を使う)、時刻は `CHECK (col IS NULL OR col GLOB '[01][0-9]:[0-5][0-9]' OR col GLOB '2[0-3]:[0-5][0-9]')`(00:00〜23:59。NULL 可の列)で形式と時分の範囲を守る(2.7)。日付・時刻の範囲はアプリ検証(3.6)とも二重に守る。小数列は TEXT(2.8)。
 
 **論理データモデル**(現行名との対応は `docs/legacy-analysis/01-data-model.md`):
 

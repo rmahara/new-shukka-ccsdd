@@ -56,6 +56,79 @@ describe('マスタ系スキーマ(初回マイグレーション)', () => {
     }
   });
 
+  it('列名・型・NOT NULL が設計どおりである', () => {
+    const summary = (table: string): string[] =>
+      columns(table).map((c) => `${c.name}:${c.type}${c.notnull === 1 ? ':NOT NULL' : ''}`);
+    expect(summary('contracts')).toEqual([
+      'contract_code:TEXT:NOT NULL',
+      'contractor_name:TEXT',
+      'site_name:TEXT',
+      'site_address:TEXT',
+      'phone:TEXT',
+      'remarks:TEXT',
+    ]);
+    expect(summary('mixes')).toEqual([
+      'mix_no:TEXT:NOT NULL',
+      'nominal_name:TEXT',
+      'nominal_strength:INTEGER',
+      'slump_cm:INTEGER',
+      'max_aggregate_mm:INTEGER',
+      'cement_type:TEXT',
+      'volume_factor:TEXT',
+      'remarks:TEXT',
+      'fine_aggregate_ratio:TEXT',
+    ]);
+    expect(summary('bins')).toEqual([
+      'bin_no:INTEGER:NOT NULL',
+      'material_kind:INTEGER:NOT NULL',
+      'material_name:TEXT',
+      'weigh_decimals:INTEGER:NOT NULL',
+      'is_active:INTEGER:NOT NULL',
+      'bin_symbol:TEXT',
+    ]);
+    expect(summary('mix_bin_amounts')).toEqual([
+      'mix_no:TEXT:NOT NULL',
+      'bin_no:INTEGER:NOT NULL',
+      'input_amount:TEXT',
+      'unit_amount:TEXT',
+      'blend_ratio:TEXT',
+    ]);
+    expect(summary('settings')).toEqual([
+      'setting_key:TEXT:NOT NULL',
+      'setting_value:TEXT',
+      'remarks:TEXT',
+    ]);
+  });
+
+  it('bins の材料区分・計量桁・使用フラグへの NULL 挿入を拒否する', () => {
+    const insert = (kind: number | null, decimals: number | null, active: number | null): void => {
+      db.prepare(
+        'INSERT INTO bins (bin_no, material_kind, weigh_decimals, is_active) VALUES (1, ?, ?, ?)',
+      ).run(kind, decimals, active);
+    };
+    expect(() => insert(null, 0, 1)).toThrow(/NOT NULL/);
+    expect(() => insert(4, null, 1)).toThrow(/NOT NULL/);
+    expect(() => insert(4, 0, null)).toThrow(/NOT NULL/);
+    expect(() => insert(4, 0, 1)).not.toThrow();
+  });
+
+  it('外部キーの参照先が設計どおりで、ON DELETE を指定していない', () => {
+    const fks = db.prepare('PRAGMA foreign_key_list(mix_bin_amounts)').all() as {
+      table: string;
+      from: string;
+      to: string;
+      on_delete: string;
+    }[];
+    expect(fks.map((f) => `${f.table}: ${f.from}->${f.to}`).sort()).toEqual([
+      'bins: bin_no->bin_no',
+      'mixes: mix_no->mix_no',
+    ]);
+    expect(fks.every((f) => f.on_delete === 'NO ACTION')).toBe(true);
+    for (const table of ['contracts', 'mixes', 'bins', 'settings']) {
+      expect(db.prepare(`PRAGMA foreign_key_list(${table})`).all(), table).toEqual([]);
+    }
+  });
+
   it('各テーブルに主キーがある', () => {
     const pkColumns = (table: string): string[] =>
       columns(table)
