@@ -178,7 +178,7 @@
   - _Boundary: Settings Repo_
   - _Requirements: 6.1, 6.2_
 
-- [ ] 4.10 (P) マスタ系のサンプルデータを定義する
+- [x] 4.10 (P) マスタ系のサンプルデータを定義する
   - 現行のサンプル(設定 9、ビン 13、契約 6、配合 5 と配合表単位量 39 行)を、種類・件数どおりに移植する。設定は設定値の規則(3.7)で定義したキーを使う。架空のデータのみであることを確認し、実在の顧客・取引先・個人を示す情報を含めない
   - 骨材 3 ビンの配合、混和材ありの配合を含める
   - 完了の状態: 定義した件数が期待どおりで、マスタ系スキーマに挿入できることを確認するテストが成功する
@@ -323,3 +323,4 @@
 - 出荷系スキーマ(4.7): `migrations/202612090002_init_shipment.sql`。日付は `GLOB AND date(col) IS col`(実在する月日まで。`=` だと不正値で `date()` が NULL になり CHECK を素通りするため `IS`)、時刻は 00:00〜23:59 の GLOB 2 式(NULL 可)。UNIQUE(`ship_date`,`contract_code`,`mix_no`) は NULL を弾かないので、予定の契約・配合の必須はアプリ検証(shukka-flow)が担う。`batch_no` の英名は現行 BATCH_NO からの命名。値範囲・数値形式の CHECK は付けない方針は 4.6 と同じ。
 - DB エラー分類(4.8): `mapDbError(error)` は `{ kind }` のみ返す(message/スタックは含めない。記録は 5.2 の `logUnexpected`)。コードは完全一致集合+「基本コード_大文字英数字の拡張」で判定。`SQLITE_READONLY`/`FULL`/`NOTADB`/`CORRUPT` は設計にないため unexpected。9.3 の「接続不可」に含めるべきか(READONLY/NOTADB/CORRUPT は unavailable 寄り)は 5.2 の固定文言設計時に判断する。`openDatabase` は親ディレクトリを自動作成するため、CANTOPEN のテストはディレクトリそのものを保存先に渡す。
 - 設定リポジトリ(4.9): `writeSetting` は検証しない(6.4/6.5 の保存拒否は呼び出し側=後続 spec が `parseHanteiKijun`/`parseGosaInjiKeta` を通してから書く)。UPSERT は `setting_value` のみ更新し `remarks` を保持。`setting_value` が NULL の行は未登録扱い。`readHanteiKijun` の既定値解析失敗時の throw は現状到達不能(将来 domain の既定値が変わったときのみ顕在化)。
+- シード(4.10): データは `src/server/db/seed/data-masters.ts`(`SEED_SETTINGS`/`SEED_BINS`/`SEED_CONTRACTS`/`SEED_MIXES`/`SEED_MIX_BIN_AMOUNTS`、すべて readonly、小数は文字列)。元ソースは legacy-shukka の `Common/DbInitSample.cs`(ユーザーが架空データと明言済みのため参照可)。`input_amount` が null の行は現行どおり。4.11 は契約コード K001〜K006・配合番号・ビン番号 1〜13 を参照する。
