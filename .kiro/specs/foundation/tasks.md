@@ -193,7 +193,7 @@
   - _Boundary: Seed_
   - _Requirements: 3.1, 3.3, 3.4_
 
-- [ ] 4.12 サンプルデータの投入処理を実装する
+- [x] 4.12 サンプルデータの投入処理を実装する
   - 全業務テーブルが空のときだけ、1つのトランザクションでサンプルを投入する。空でなければ投入せず、空でないテーブルの名前を理由として返す
   - 明示的に実行するコマンドを用意し、通常の起動では投入しない
   - 完了の状態: 空の保存先に件数どおり投入され、データがある保存先では投入されずに理由が表示され、途中で失敗させると投入前の状態に戻ることを確認する結合テストが成功する
@@ -325,3 +325,4 @@
 - 設定リポジトリ(4.9): `writeSetting` は検証しない(6.4/6.5 の保存拒否は呼び出し側=後続 spec が `parseHanteiKijun`/`parseGosaInjiKeta` を通してから書く)。UPSERT は `setting_value` のみ更新し `remarks` を保持。`setting_value` が NULL の行は未登録扱い。`readHanteiKijun` の既定値解析失敗時の throw は現状到達不能(将来 domain の既定値が変わったときのみ顕在化)。
 - シード(4.10): データは `src/server/db/seed/data-masters.ts`(`SEED_SETTINGS`/`SEED_BINS`/`SEED_CONTRACTS`/`SEED_MIXES`/`SEED_MIX_BIN_AMOUNTS`、すべて readonly、小数は文字列)。元ソースは legacy-shukka の `Common/DbInitSample.cs`(ユーザーが架空データと明言済みのため参照可)。`input_amount` が null の行は現行どおり。4.11 は契約コード K001〜K006・配合番号・ビン番号 1〜13 を参照する。
 - シード出荷系(4.11): `data-shipment.ts`(予定・指示配合値・実績)、`data-shipment-batch-builder.ts`(`batch()` が空白区切りの小数文字列を 66 バッチ=536 行に展開、個数不一致は例外)、`data-shipment-batches-{a,b}.ts` と `data-shipment-batches.ts`(`SEED_BATCH_RECORDS`)。日付は現行どおり固定(2026-12-01〜12-04、12-07)。4.12 は挿入順(契約・配合・ビン・設定 → 配合表単位量 → 予定 → 指示配合値 → 実績 → 動荷重)で投入し、これらをまとめる index を作る。判定の境界値ケース(12/03 002-02-01 のセメント +1.0036%)の丸め前後の扱いは tanniryo-calc が確認する。
+- シード投入(4.12): `seedSampleData(db)` は `runInTransaction` 内で全 9 業務テーブルの空判定と投入を行う(`schema_migrations` は対象外)。識別子は固定定数 `TABLE_SEEDS` のみ、値は束縛。`npm run db:seed` は先に `applyMigrations` し、skipped でも終了コード 0。起動側(7.1)からは呼ばない(7.1 でテストにより固定する)。
