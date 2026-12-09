@@ -146,7 +146,7 @@
   - _Boundary: Migrator_
   - _Requirements: 1.5, 2.2, 2.3_
 
-- [ ] 4.6 マスタ系テーブルの初回スキーマを作る
+- [x] 4.6 マスタ系テーブルの初回スキーマを作る
   - 契約、配合、配合表単位量、計量ビン、設定の各テーブルを、設計の論理データモデルどおりに作る(型の厳格モード、主キー、外部キー、小数は文字列)
   - 初回マイグレーションの1つ目のファイルとして作る(出荷系は 4.7 が2つ目のファイルとして追加する。2つを合わせて設計の「初回マイグレーション」とする)
   - 親の削除は外部キーで制限する
@@ -319,3 +319,4 @@
 - 接続(4.3): `openDatabase(path, { busyTimeoutMs? })` は WAL にできない場合(`journal_mode` が `wal` 以外。`:memory:` は `memory` も可)は例外にする(ネットワーク共有対策の最後の防壁)。`getDb()` は `loadConfig(process.env)` が失敗すると例外を投げる(7.1 の起動初期化が先に設定を検証する前提)。`Db` 型は `Database.Database`。
 - トランザクション(4.4): `runInTransaction(db, fn)` は設計の `(fn)` から `db` 引数を足した署名(2 接続のテストのため。通常は `getDb()` を渡す。design.md も更新済み)。fn は同期のみ(Promise を返すと型エラー、実行時は例外で取消)。入れ子は SAVEPOINT。busy は `code: 'SQLITE_BUSY'` のまま再送出し、分類は 4.8。5.1(defineAction)は `runInTransaction(getDb(), ...)` で呼ぶこと。
 - マイグレーション(4.5): `applyMigrations(db, dir)` / `getSchemaVersion(db)`(表が無くても null)/ `npm run db:migrate`。id は拡張子なしファイル名、ファイル名規則 `^\d{12}_[a-z0-9_]+\.sql$`(ドット始まりは除外、他の不一致は例外)。チェックサムは BOM 除去・LF 正規化後の SHA-256。適用は `BEGIN IMMEDIATE` 内で記録を再確認し、並行起動の後発は何もしない(4 プロセス同時起動で確認済み)。SQL 内に `BEGIN/COMMIT` は書けず、`PRAGMA foreign_keys` はトランザクション内で効かない(テーブル再作成型は将来別途設計)。`migrations/` のビルド後の実行場所からの解決は 7.1 で確認すること。確認用の `script:check`/`check-runner.ts` は削除済み(`db:migrate` が `@/` 別名の実行を実証)。
+- スキーマ(4.6): マスタ系は `migrations/202612090001_init_masters.sql`。NOT NULL は主キーと `bins.material_kind`/`weigh_decimals`(既定 0)/`is_active`(既定 1)のみ(現行どおり。必須化は master-data の責務)。値範囲・数値文字列形式の CHECK は付けない(日付・時刻の形式 CHECK は出荷系 4.7)。`bin_symbol` の一意制約は master-data が追加。列名・NOT NULL を固定するテストは 4.7 のテスト整備でまとめて強化してよい。
