@@ -134,7 +134,8 @@ graph TB
 ├── .env.example                      # DATABASE_PATH、LOG_DIR、LOG_LEVEL(値はサンプル)
 ├── instrumentation.ts                # 起動時: 設定検証 → DB 接続 → マイグレーション
 ├── migrations/
-│   └── 202612090001_init.sql         # 全テーブル(STRICT、FK、UNIQUE、CHECK)
+│   ├── 202612090001_init_masters.sql   # マスタ系・設定のテーブル(STRICT、FK、CHECK)
+│   └── 202612090002_init_shipment.sql  # 出荷系のテーブル(UNIQUE、日付・時刻の CHECK)
 ├── scripts/
 │   ├── db-migrate.ts                 # マイグレーションの手動適用
 │   └── db-seed.ts                    # サンプルデータ投入(明示実行)
@@ -475,7 +476,7 @@ export function mapDbError(error: unknown): { readonly kind: DbErrorKind };
 - Validation: 結合テストは一時ファイル DB を使い、テストごとに作り直す
 - Risks: Windows での better-sqlite3 導入。最初のタスクで確認する
 
-#### Schema(`migrations/202612090001_init.sql`)
+#### Schema(`migrations/202612090001_init_masters.sql`、`202612090002_init_shipment.sql`)
 全テーブルは STRICT。FK と UNIQUE を宣言する(現行は未宣言)。日付・時刻列は `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')`、`CHECK (col GLOB '[0-2][0-9]:[0-5][0-9]')` で形式を守る(2.7)。小数列は TEXT(2.8)。
 
 **論理データモデル**(現行名との対応は `docs/legacy-analysis/01-data-model.md`):
