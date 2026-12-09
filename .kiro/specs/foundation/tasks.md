@@ -164,7 +164,7 @@
   - _Boundary: Schema_
   - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
 
-- [ ] 4.8 DB エラーの分類を実装する
+- [x] 4.8 DB エラーの分類を実装する
   - 主キー・一意制約違反は重複(conflict)、外部キー違反は参照(reference)、ロック待ちの超過は競合(busy)、開けない・入出力エラーは接続不可(unavailable)、それ以外は予期しない(unexpected)に分類する
   - 完了の状態: 全スキーマに対する実際の制約違反と、一方の接続が書き込み中のときのもう一方の待ち時間超過(4.4 と同じ方法)が、それぞれの種別に分類されることを確認する結合テストが成功する
   - _Depends: 4.7_
@@ -321,3 +321,4 @@
 - マイグレーション(4.5): `applyMigrations(db, dir)` / `getSchemaVersion(db)`(表が無くても null)/ `npm run db:migrate`。id は拡張子なしファイル名、ファイル名規則 `^\d{12}_[a-z0-9_]+\.sql$`(ドット始まりは除外、他の不一致は例外)。チェックサムは BOM 除去・LF 正規化後の SHA-256。適用は `BEGIN IMMEDIATE` 内で記録を再確認し、並行起動の後発は何もしない(4 プロセス同時起動で確認済み)。SQL 内に `BEGIN/COMMIT` は書けず、`PRAGMA foreign_keys` はトランザクション内で効かない(テーブル再作成型は将来別途設計)。`migrations/` のビルド後の実行場所からの解決は 7.1 で確認すること。確認用の `script:check`/`check-runner.ts` は削除済み(`db:migrate` が `@/` 別名の実行を実証)。
 - スキーマ(4.6): マスタ系は `migrations/202612090001_init_masters.sql`。NOT NULL は主キーと `bins.material_kind`/`weigh_decimals`(既定 0)/`is_active`(既定 1)のみ(現行どおり。必須化は master-data の責務)。値範囲・数値文字列形式の CHECK は付けない(日付・時刻の形式 CHECK は出荷系 4.7)。`bin_symbol` の一意制約は master-data が追加。列名・NOT NULL を固定するテストは 4.7 のテスト整備でまとめて強化してよい。
 - 出荷系スキーマ(4.7): `migrations/202612090002_init_shipment.sql`。日付は `GLOB AND date(col) IS col`(実在する月日まで。`=` だと不正値で `date()` が NULL になり CHECK を素通りするため `IS`)、時刻は 00:00〜23:59 の GLOB 2 式(NULL 可)。UNIQUE(`ship_date`,`contract_code`,`mix_no`) は NULL を弾かないので、予定の契約・配合の必須はアプリ検証(shukka-flow)が担う。`batch_no` の英名は現行 BATCH_NO からの命名。値範囲・数値形式の CHECK は付けない方針は 4.6 と同じ。
+- DB エラー分類(4.8): `mapDbError(error)` は `{ kind }` のみ返す(message/スタックは含めない。記録は 5.2 の `logUnexpected`)。コードは完全一致集合+「基本コード_大文字英数字の拡張」で判定。`SQLITE_READONLY`/`FULL`/`NOTADB`/`CORRUPT` は設計にないため unexpected。9.3 の「接続不可」に含めるべきか(READONLY/NOTADB/CORRUPT は unavailable 寄り)は 5.2 の固定文言設計時に判断する。`openDatabase` は親ディレクトリを自動作成するため、CANTOPEN のテストはディレクトリそのものを保存先に渡す。
