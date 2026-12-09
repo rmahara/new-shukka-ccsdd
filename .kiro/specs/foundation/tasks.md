@@ -121,7 +121,7 @@
   - _Boundary: Logger_
   - _Requirements: 9.2, 9.4_
 
-- [ ] 4.3 DB 接続を実装する
+- [x] 4.3 DB 接続を実装する
   - 保存先を開き、保存先のディレクトリが無ければ作成する。WAL・待ち時間(5秒)・外部キーの有効化を設定する
   - 1プロセス1接続とし、開発時のホットリロードで接続が増えないようにする
   - 完了の状態: 存在しないディレクトリ配下の保存先を開けること、設定した WAL・待ち時間・外部キーが有効であること、繰り返し取得しても同じ接続が返ることを確認する結合テストが成功する
@@ -316,3 +316,4 @@
 - `SETTING_DEFAULTS.hanteiKijun` はリテラル `'0'`(DecimalText ではない)。4.9 で DecimalText として使うときは `parseHanteiKijun` を通すか変換すること。設定のキー関連は `keys.ts`、既定値と解析は `rules.ts` の 2 ファイルから import する。
 - `loadConfig` の引数型は `EnvSource`(`Readonly<Record<string, string | undefined>>`)。設計の `NodeJS.ProcessEnv` は Next の型で NODE_ENV が必須になるため。`process.env` はそのまま渡せる。保存先は相対パスを許容(E2E が使う)。`\\` または `//` 始まりは不正(拡張パス `\\?\` も含む)。
 - ログ(4.2): 秘密のマスクは `src/server/logging/sanitize.ts` のキー名ベースの再帰処理(pino の redact は不採用。ハイフン付きキー・表記ゆれを網羅できないため)。password/passwd/token/secret/authorization/cookie/api[-_]?key/credential を含むキー(大文字小文字無視)と `env`・`environment` を `[Redacted]` にする。文字列の値の中身(`err.message` 内の `password=XXX`、環境変数の値を別名のフィールドへコピーしたもの)は防げない。呼び出し側は環境変数の値をエラーのプロパティやメッセージに入れないこと。ネスト 8 階層超は `[Truncated]`。ローテーションなし(運用側で対応)。`serverExternalPackages` への pino 追加は、最初の呼び出し元(5.1)で `next build`/`start` を再確認すること。Map/Set の中身は出力されない。
+- 接続(4.3): `openDatabase(path, { busyTimeoutMs? })` は WAL にできない場合(`journal_mode` が `wal` 以外。`:memory:` は `memory` も可)は例外にする(ネットワーク共有対策の最後の防壁)。`getDb()` は `loadConfig(process.env)` が失敗すると例外を投げる(7.1 の起動初期化が先に設定を検証する前提)。`Db` 型は `Database.Database`。
