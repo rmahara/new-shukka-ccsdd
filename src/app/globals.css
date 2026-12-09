@@ -1,0 +1,24 @@
+:root {
+  --color-text: #1a1a1a;
+  --color-muted: #5c5c5c;
+  --color-border: #c8c8c8;
+  --color-bg: #ffffff;
+  --color-bg-soft: #f5f6f8;
+  --font-base: 'Yu Gothic UI', 'Meiryo UI', 'MS UI Gothic', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--font-base);
+  line-height: 1.6;
+}

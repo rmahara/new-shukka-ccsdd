@@ -1,0 +1,23 @@
+# 依存関係・ビルド成果物
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# 環境設定(実値はコミットしない。.env.example を参照)
+.env
+.env.*
+!.env.example
+
+# 実行時のデータ(DB・ログ)
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+
+# テスト成果物
+playwright-report/
+test-results/
