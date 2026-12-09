@@ -171,7 +171,7 @@
   - _Boundary: DbErrorMap_
   - _Requirements: 2.4, 2.5, 2.6, 8.3, 9.3_
 
-- [ ] 4.9 設定の読み書きを実装する
+- [x] 4.9 設定の読み書きを実装する
   - 未登録・数値でない設定は既定値(判定基準 0、差の桁 0、会社名は空)を返す。保存は、同じキーがあれば更新し、なければ登録する
   - 完了の状態: 既定値の取得、新規登録、更新、材料区分ごとの判定基準の読み出しを確認する結合テストが成功する
   - _Depends: 3.7, 4.6_
@@ -322,3 +322,4 @@
 - スキーマ(4.6): マスタ系は `migrations/202612090001_init_masters.sql`。NOT NULL は主キーと `bins.material_kind`/`weigh_decimals`(既定 0)/`is_active`(既定 1)のみ(現行どおり。必須化は master-data の責務)。値範囲・数値文字列形式の CHECK は付けない(日付・時刻の形式 CHECK は出荷系 4.7)。`bin_symbol` の一意制約は master-data が追加。列名・NOT NULL を固定するテストは 4.7 のテスト整備でまとめて強化してよい。
 - 出荷系スキーマ(4.7): `migrations/202612090002_init_shipment.sql`。日付は `GLOB AND date(col) IS col`(実在する月日まで。`=` だと不正値で `date()` が NULL になり CHECK を素通りするため `IS`)、時刻は 00:00〜23:59 の GLOB 2 式(NULL 可)。UNIQUE(`ship_date`,`contract_code`,`mix_no`) は NULL を弾かないので、予定の契約・配合の必須はアプリ検証(shukka-flow)が担う。`batch_no` の英名は現行 BATCH_NO からの命名。値範囲・数値形式の CHECK は付けない方針は 4.6 と同じ。
 - DB エラー分類(4.8): `mapDbError(error)` は `{ kind }` のみ返す(message/スタックは含めない。記録は 5.2 の `logUnexpected`)。コードは完全一致集合+「基本コード_大文字英数字の拡張」で判定。`SQLITE_READONLY`/`FULL`/`NOTADB`/`CORRUPT` は設計にないため unexpected。9.3 の「接続不可」に含めるべきか(READONLY/NOTADB/CORRUPT は unavailable 寄り)は 5.2 の固定文言設計時に判断する。`openDatabase` は親ディレクトリを自動作成するため、CANTOPEN のテストはディレクトリそのものを保存先に渡す。
+- 設定リポジトリ(4.9): `writeSetting` は検証しない(6.4/6.5 の保存拒否は呼び出し側=後続 spec が `parseHanteiKijun`/`parseGosaInjiKeta` を通してから書く)。UPSERT は `setting_value` のみ更新し `remarks` を保持。`setting_value` が NULL の行は未登録扱い。`readHanteiKijun` の既定値解析失敗時の throw は現状到達不能(将来 domain の既定値が変わったときのみ顕在化)。
