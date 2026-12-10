@@ -283,7 +283,7 @@
   - _Requirements: 9.1, 9.5_
 
 - [ ] 8. 検証: 網羅率・起動スモーク・最終確認
-- [ ] 8.1 網羅率の計測を導入する
+- [x] 8.1 網羅率の計測を導入する
   - 網羅率を計測し、純粋ロジックとサーバーのコードに 80% の下限を設定する
   - 完了の状態: 網羅率の報告が出力され、80% 以上であり、下限を下回ると専用のコマンドが失敗する
   - _Depends: 5.2, 6.5, 7.3_
@@ -337,3 +337,4 @@
 - 起動時の初期化(7.1): `src/instrumentation.ts` の `register()` は `NEXT_RUNTIME==='nodejs'` のときだけ `./server/startup` を動的 import し、`initializeServer(env)`(loadConfig → openDatabase → `registerDb` → applyMigrations)を実行。失敗時は `abortStartup(error)`(ログ→標準エラー→`process.exit(1)`)。**Next.js は `register()` の例外でプロセスを終了しない**(実機で確認: exit=124 まで継続)ため、明示的な終了が必須。`process.exit` は Edge 警告を避けるため `startup.ts` に置く。失敗は `Ready` 表示の後に起きる(数秒だけ待ち受ける)。マイグレーションは `process.cwd()/migrations`(`next start` はプロジェクトルートで起動する前提。別 cwd だと「ディレクトリが見つかりません」で終了。運用手順に明記するか、必要なら `MIGRATIONS_DIR` を追加)。`registerDb` は旧接続を閉じて登録する。pino は `serverExternalPackages` なしで本番起動で動作確認済み。実起動の確認結果(正常: applied 2・WAL・業務テーブル 0 件、DATABASE_PATH 未設定/UNC/LOG_LEVEL 不正は exit=1 で設定名のみ)。残り: `registerDb` の旧接続クローズと初期化途中失敗時の未登録を直接検証するテスト(任意)。
 - ヘルスチェック(7.2): `checkHealth(getDb, log)`(`src/server/health.ts`)が `probeDatabase(db)`(`SELECT 1` と `getSchemaVersion`。null は異常)を実行し、200 `{status:'ok',schemaVersion}` か 503 `{status:'unavailable'}`(内部情報なし)を返す。`/api/health` は `Cache-Control: no-store`。**限界**: 接続が開いている間はディスク上のファイルが壊れても 200 のまま(SQLite のページキャッシュ/shm から応答)。ファイルが消えた場合は `getDb()` が開き直して空 DB になりスキーマ版 null で 503。503 は `logUnexpected(operation:'health')` で記録するが、障害中に監視が頻繁に呼ぶとログが増える(運用で課題になれば同一原因を 60 秒に 1 回へ抑制)。route のテストは `tests/health-route.test.ts`(本文の検証は `health.test.ts` が担保)。
 - エラー画面(7.3): Next.js 16.5 の `error.tsx` では再試行は `retry`(再取得して再描画。`reset` は再取得なし)。`src/app/error.tsx` と `global-error.tsx`(自前の `<html lang="ja"><body>`)が共通部品 `src/ui/ErrorScreen.tsx` を使う。画面には固定文言のみ(例外メッセージ・スタック・digest は出さない)。本番の 500 の生 HTML は殻で文言を含まず、ハイドレーション後に出る(JavaScript 無効では出ない)。RSC ペイロードには digest のハッシュが入る(Next.js の仕様)。`not-found.tsx` は要件外で未作成。実起動(Server/Client Component の例外)で内部情報が出ず、その後も `/`・`/api/health` が 200 であることを確認済み。フォーカス移動は未実装(任意)。
+- 網羅率(8.1): `npm run coverage`(`vitest run --coverage`、`@vitest/coverage-v8` 5.1.2 を vitest と同版で完全固定)。対象は `src/domain/**` と `src/server/**`(テストと `src/server/db/seed/data-*.ts` を除外。ui・app・scripts・instrumentation は対象外)。下限は lines/functions/statements/branches 80% を全体と**ファイルごと**(`perFile`)の両方に課し、下回ると終了コード非 0(閾値を上げて確認済み)。`npm run check` には含めない(8.3 で別途実行)。実測 Stmts 98.0% / Branches 95.9% / Funcs 100% / Lines 98.6%。対象外の ui・app の網羅率は 8.3 の最終確認で参考値として確認する。
