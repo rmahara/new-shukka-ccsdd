@@ -59,7 +59,7 @@
   - _Depends: 1.3_
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8_
 
-- [ ] 2.5 配合のビンごとの単位量・比率の行の検証を作る
+- [x] 2.5 配合のビンごとの単位量・比率の行の検証を作る
   - 使用中のビンの各行について、単位量(整数 5 桁・小数はビンの小数桁以内。保存値から変わっていない値は表示桁までの小数を許す)と、比率(空欄可・0 より大きく 100 以下・小数 1 桁以内)を検証する
   - 誤りは「ビン番号と項目」を示す項目別エラーで返す。未使用のビンの行は受け取っても検査対象にしない。保存済みの行の型もここで定義する
   - 完了条件: 単位量の整数 6 桁・小数桁超過・保存値の表示桁までの小数、比率 0・0.1・100・100.1・小数 2 桁の境界で期待どおりになり、エラーのキーがビン番号と項目で特定できることをテストで確認できる
@@ -227,3 +227,8 @@
   - _Boundary: whole repo_
   - _Depends: 6.5, 7.2, 7.3_
   - _Requirements: 11.1, 11.4_
+
+## Implementation Notes
+- 2.5: 配合表単位量(unitAmount)の形式検査は「整数 5 桁・小数 4 桁まで」(applyMix の最後のビンの桁増え 8.8 を拒否しないため)。ビン自身の小数桁で縛るのは入力単位量だけ。反映結果との一致は 2.6 の checkReflected が確認する。`MAX_WEIGH_DECIMALS`(4)は bin.ts と mix-rows.ts に重複定義がある(整理は 8.1 の前に共通化してよい)。
+- 2.1〜2.4: 固定文言の一部(電話番号形式、ビン記号形式、整数範囲、細骨材率の範囲)は各 domain ファイル内に定義している。後続で再利用するなら masterMessages へ移す。
+- 型は `domain/master` に置く方針(ui が server/app を import できないため): ContractRow(contract.ts)、BinRow・BinRegisterOutcome(bin.ts)、MixHeaderRow・MixRegisterOutcome(mix-header.ts)、MixRowStored 等(mix-rows.ts)。
