@@ -22,7 +22,13 @@ import {
 } from '@/server/actions/define-action';
 import { listBins } from '@/server/db/bins-repo';
 import { getDb } from '@/server/db/connection';
-import { hasMixUsageByTickets, loadMixDetail, saveMix } from '@/server/db/mixes-repo';
+import {
+  countMixUsage,
+  deleteMix,
+  hasMixUsageByTickets,
+  loadMixDetail,
+  saveMix,
+} from '@/server/db/mixes-repo';
 
 const REVALIDATE_PATHS = ['/master/mixes'] as const;
 const ROWS_INVALID_MESSAGE = '配合表の行の形式が正しくありません。';
@@ -142,10 +148,24 @@ function registerMixHandler(input: RegisterInput, tx: Tx): MixRegisterOutcome {
   return { status: 'saved', header };
 }
 
-/**
- * 配合の登録・削除の Server Action 実体を作る(テストは一時 DB を注入する)。
- * 削除(remove)は 4.4 で追加する。
- */
+/** 削除の入力。FormData の `mixNo`。 */
+const removeSchema = mixHeaderSchema.pick({ mixNo: true });
+
+/** 削除の処理(10.2, 10.3, 11.3)。存在確認と使用中の確認を通ったときだけ、ビン行 → ヘッダの順に削除する。 */
+function removeMixHandler(input: { readonly mixNo: string }, tx: Tx): null {
+  if (loadMixDetail(tx, input.mixNo) === undefined) throw new NotFoundError();
+  const { tickets, plans } = countMixUsage(tx, input.mixNo);
+  if (tickets > 0 || plans > 0) {
+    throw new ActionFailure({
+      kind: 'reference',
+      message: masterMessages.mixDeleteBlocked(plans, tickets),
+    });
+  }
+  deleteMix(tx, input.mixNo);
+  return null;
+}
+
+/** 配合の登録・削除の Server Action 実体を作る(テストは一時 DB を注入する)。 */
 export function createMixActions(deps: ActionDeps) {
   const defineAction = createAction(deps);
 
@@ -156,7 +176,14 @@ export function createMixActions(deps: ActionDeps) {
     handler: registerMixHandler,
   });
 
-  return { register };
+  const remove = defineAction({
+    name: 'deleteMix',
+    schema: removeSchema,
+    revalidate: REVALIDATE_PATHS,
+    handler: removeMixHandler,
+  });
+
+  return { register, remove };
 }
 
 /** 既定の実体。app 側の 'use server' ファイルがこれを公開する。 */

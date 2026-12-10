@@ -108,6 +108,7 @@ describe('配合の登録の処理', () => {
 
   it('既定の実体が公開されている', () => {
     expect(typeof mixActions.register).toBe('function');
+    expect(typeof mixActions.remove).toBe('function');
   });
 
   describe('新規・更新と存在確認', () => {
@@ -309,6 +310,95 @@ describe('配合の登録の処理', () => {
       insertTicket('M1');
       const result = await send(reflectedRows(), { mode: 'update', remarks: '変更' });
       expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('配合の削除(10.2, 10.3, 10.4, 11.3)', () => {
+    const planOnly = (mixNo: string, shipNo = 1): void => {
+      db.prepare(
+        'INSERT INTO shipment_plans (ship_date, ship_no, branch_no, mix_no) VALUES (?, ?, 1, ?)',
+      ).run('2026-12-10', shipNo, mixNo);
+    };
+    const remove = (mixNo: string) => actions.remove(form({ mixNo }));
+    const rowCount = (): unknown => db.prepare('SELECT COUNT(*) AS c FROM mix_bin_amounts').get();
+
+    beforeEach(async () => {
+      await send(reflectedRows());
+      revalidateSpy.mockClear();
+    });
+
+    it('未使用ならヘッダとビン行をすべて削除し、再取得を要求する(10.3, 10.4)', async () => {
+      const result = await remove('M1');
+      expect(result).toEqual({ ok: true, value: null });
+      expect(listMixes(db)).toHaveLength(0);
+      expect(rowCount()).toEqual({ c: 0 });
+      expect(revalidateSpy).toHaveBeenCalledWith(REVALIDATE_PATH);
+    });
+
+    it('予定で使われていれば件数付きで拒否し、配合もビン行も残る(10.2)', async () => {
+      planOnly('M1');
+      const result = await remove('M1');
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: masterMessages.mixDeleteBlocked(1, 0) },
+      });
+      expect(savedRows()).toEqual([4, 5, 8]);
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it('伝票で使われていれば(伝票は予定に紐づく)件数付きで拒否し、配合もビン行も残る(10.2)', async () => {
+      insertTicket('M1');
+      const result = await remove('M1');
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: masterMessages.mixDeleteBlocked(1, 1) },
+      });
+      expect(savedRows()).toEqual([4, 5, 8]);
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it('予定と伝票の両方で使われていれば両方の件数を示す(10.2)', async () => {
+      insertTicket('M1');
+      planOnly('M1', 2);
+      const result = await remove('M1');
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: masterMessages.mixDeleteBlocked(2, 1) },
+      });
+      expect(savedRows()).toEqual([4, 5, 8]);
+    });
+
+    it('存在しない配合は not_found(11.3)', async () => {
+      const result = await remove('NONE');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.kind).toBe('not_found');
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['空', ''],
+      ['長すぎる', '12345678901'],
+    ])('配合番号が不正(%s)なら validation', async (_name, mixNo) => {
+      const result = await remove(mixNo);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.kind).toBe('validation');
+      expect(savedRows()).toEqual([4, 5, 8]);
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it('ヘッダの削除が失敗したら、ビン行も保存前のまま(10.3)', async () => {
+      db.exec(
+        "CREATE TRIGGER fail_mix_delete BEFORE DELETE ON mixes BEGIN SELECT RAISE(ABORT, 'boom'); END",
+      );
+      const before = loadMixDetail(db, 'M1');
+      const result = await remove('M1');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.kind).toBe('unexpected');
+      expect(loadMixDetail(db, 'M1')).toEqual(before);
+      expect(revalidateSpy).not.toHaveBeenCalled();
     });
   });
 
