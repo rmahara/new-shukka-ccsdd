@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { binSchema, type BinRegisterOutcome, type BinRow } from '@/domain/master/bin';
 import { MATERIAL_KINDS, materialLabel } from '@/domain/master/material-kind';
 import { masterMessages } from '@/domain/master/messages';
@@ -159,6 +159,44 @@ function renderFields({
 }
 
 /**
+ * 桁減らしの確認の間は「登録」が送信中で無効になり、ブラウザは閉じたあとのフォーカスを戻せない。
+ * 確認が終わったあと、「登録」が有効に戻った時点で明示的にフォーカスを戻す(確認が出たときだけ使う)。
+ */
+function useRefocusRegisterButton() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<MutationObserver | null>(null);
+  const stop = useCallback(() => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+  }, []);
+  const findRegisterButton = useCallback(
+    () =>
+      Array.from(containerRef.current?.querySelectorAll('button') ?? []).find(
+        (button) => button.textContent === '登録',
+      ),
+    [],
+  );
+  const start = useCallback(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+    stop();
+    const tryFocus = (): boolean => {
+      const target = findRegisterButton();
+      if (target === undefined || target.disabled) return false;
+      target.focus();
+      return true;
+    };
+    const observer = new MutationObserver(() => {
+      if (tryFocus()) stop();
+    });
+    observer.observe(container, { attributes: true, attributeFilter: ['disabled'], subtree: true });
+    observerRef.current = observer;
+  }, [findRegisterButton, stop]);
+  useEffect(() => stop, [stop]);
+  return { containerRef, start };
+}
+
+/**
  * ビンの編集画面。共通の Editor にビンの項目を載せ、登録前に domain の検証をかける。
  * 小数桁を減らす変更は、サーバーが「確認が必要」と返したときに確認ダイアログ(既定「いいえ」)を出し、
  * 同意があれば確認済みの印を付けて同じ内容で再送信する(4.1〜4.3)。
@@ -167,6 +205,8 @@ export function BinEditor({ rows, register, remove, onClose }: BinEditorProps) {
   const formRows = useMemo(() => rows.map(toForm), [rows]);
   const [reductionMessage, setReductionMessage] = useState<string | null>(null);
   const resolveReduction = useRef<((answer: ConfirmAnswer) => void) | null>(null);
+  const refocus = useRefocusRegisterButton();
+  const startRefocus = refocus.start;
 
   /** 桁減らしの警告を出し、回答を待つ。 */
   const askReduction = useCallback(
@@ -177,11 +217,15 @@ export function BinEditor({ rows, register, remove, onClose }: BinEditorProps) {
       }),
     [],
   );
-  const answerReduction = useCallback((answer: ConfirmAnswer) => {
-    resolveReduction.current?.(answer);
-    resolveReduction.current = null;
-    setReductionMessage(null);
-  }, []);
+  const answerReduction = useCallback(
+    (answer: ConfirmAnswer) => {
+      resolveReduction.current?.(answer);
+      resolveReduction.current = null;
+      setReductionMessage(null);
+      startRefocus();
+    },
+    [startRefocus],
+  );
 
   const onRegister = useCallback(
     async (values: BinForm, mode: 'new' | 'update'): Promise<Result<unknown>> => {
@@ -211,7 +255,7 @@ export function BinEditor({ rows, register, remove, onClose }: BinEditorProps) {
   );
 
   return (
-    <>
+    <div ref={refocus.containerRef}>
       <Editor<string, BinForm>
         rows={formRows}
         keyOf={keyOf}
@@ -229,6 +273,6 @@ export function BinEditor({ rows, register, remove, onClose }: BinEditorProps) {
         defaultChoice="no"
         onAnswer={answerReduction}
       />
-    </>
+    </div>
   );
 }

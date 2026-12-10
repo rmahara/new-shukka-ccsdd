@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import type { BinRegisterOutcome, BinRow } from '@/domain/master/bin';
@@ -259,6 +259,45 @@ describe('BinEditor', () => {
 
     expect(await screen.findByText(masterMessages.binDecimalsReduceDeclined)).toBeVisible();
     expect(register).toHaveBeenCalledOnce();
+  });
+
+  describe('桁減らしの確認を閉じた後のフォーカス(7.2)', () => {
+    /** 桁減らしの確認が出るところまで進める。 */
+    async function openReduction(register: BinEditorProps['register']) {
+      const { user } = setup({ register });
+      await user.click(rowOf('N セメント'));
+      await user.click(button('登録'));
+      await answer(user, 'はい');
+      await screen.findByRole('alertdialog');
+      return user;
+    }
+    const needsConfirm = () =>
+      vi.fn<BinEditorProps['register']>().mockResolvedValue(needsConfirmation);
+
+    test('「いいえ」で閉じ、送信が終わると「登録」ボタンにフォーカスが戻る', async () => {
+      const user = await openReduction(needsConfirm());
+      await answer(user, 'いいえ');
+      await screen.findByText(masterMessages.binDecimalsReduceDeclined);
+      await waitFor(() => expect(button('登録')).toHaveFocus());
+    });
+
+    test('Esc で閉じ、送信が終わると「登録」ボタンにフォーカスが戻る', async () => {
+      await openReduction(needsConfirm());
+      fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));
+      await screen.findByText(masterMessages.binDecimalsReduceDeclined);
+      await waitFor(() => expect(button('登録')).toHaveFocus());
+    });
+
+    test('「はい」で保存できたあとも「登録」ボタンにフォーカスが戻る', async () => {
+      const register = vi
+        .fn<BinEditorProps['register']>()
+        .mockResolvedValueOnce(needsConfirmation)
+        .mockResolvedValueOnce(saved(CEMENT));
+      const user = await openReduction(register);
+      await answer(user, 'はい');
+      await screen.findByRole('status');
+      await waitFor(() => expect(button('登録')).toHaveFocus());
+    });
   });
 
   test('サーバーの失敗(conflict)のメッセージが表示される', async () => {

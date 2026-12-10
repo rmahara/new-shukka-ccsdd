@@ -206,7 +206,7 @@
   - _Depends: 6.4_
   - _Requirements: 1.6, 3.1, 6.1, 7.5, 8.1, 8.9, 9.1, 9.4, 9.6, 10.3, 10.4, 11.1_
 
-- [ ] 7.2 確認ダイアログの実ブラウザ確認を自動化する
+- [x] 7.2 確認ダイアログの実ブラウザ確認を自動化する
   - Esc を連続で押しても確認状態と実際の表示が食い違わないこと、閉じた後に呼び出し元の要素へフォーカスが戻ること、ダイアログ表示中に Tab でダイアログの外へ出ないことを、ビンの桁減らしの確認など実際の確認で検証する。必要なビンと配合はこのテスト自身が用意し、7.1 の保存状態に依存しない
   - 完了条件: 3 点の挙動を E2E で確認でき、既定の選択が「いいえ」であることも確認できる
   - _Boundary: e2e (master-data)_
@@ -238,3 +238,4 @@
 - 5.4: MixEditor の props は `{ rows: MixHeaderRow[]; details: Record<mixNo, MixRowStored[]>; bins: BinRow[]; register; remove; onClose }`。反映なしの登録はクライアントで判定せずサーバーの reflect 拒否に任せ、`reflect`・未使用ビンの `<binNo>.unitAmount` などは表の下に一般エラーとして表示する。反映確認ダイアログ閉鎖後のフォーカス復帰は jsdom で確認できないため 7.2 の実ブラウザ確認に含める(反映ボタンを確認中に無効化しているため body に戻る可能性)。
 - 6.1(6.2/6.3 も同じ形): `src/app/master/<screen>/` に `actions.ts`(`'use server'`。async 関数のみ export、既定の `xActions.register/remove` を呼ぶだけ)、`<Screen>Screen.tsx`(`'use client'`。`onClose` で `router.push('/')`。props は `ComponentProps<typeof Editor>` から onClose を除いた型)、`page.tsx`(Server Component。`export const dynamic = 'force-dynamic'`、h1 と `<main>`、`getDb()` で一覧を読み Row 型へ変換して渡す)、`page.test.tsx`(インメモリ DB + `registerDb`、`await Page()` を描画、next/navigation はモック)。
 - 7.1: E2E の DB は全スペックで共有され、既存の `startup.spec.ts`(「サンプルデータは投入されていない」)が全業務テーブルが空であることを要求する。**7.2/7.3 も自分が作ったデータ(ビン・配合・契約)を `test.afterAll` で必ず削除すること**。7.1 はビン番号 1〜4 と配合 `E2E-MIX1` を使うので別の番号・コードを使う。ファイル名は `startup.spec.ts` より前に実行される名前(例 `master-data-*.spec.ts`)にする。Server Action の呼び出し数は `trackServerActions`(POST かつ `next-action` ヘッダ)で数える(7.1 のヘルパーを参考にする)。既知の軽微な弱点: 7.1 のビン記号・比率の「0 件」アサーションは送信直後の競合の余地がある(最終登録後に `count()===1` を足すと強化できる)。afterAll の URL は 3120 を直書き。
+- 7.2: **既知事項(foundation の共通部品に起因。validate-impl に引き継ぐ)**: 共通 `Editor` の登録・削除の確認ダイアログで「はい」を押した後、`isSubmitting` で呼び出し元ボタンが無効化された状態でダイアログが閉じるため、フォーカスが `body` に落ちる(実ブラウザで確認。Esc・「いいえ」では呼び出し元へ戻る)。修正先は `src/ui/Editor.tsx` / `ConfirmDialog.tsx` / `useEditorState.ts`(foundation の所有)。master-data では桁減らしの確認だけ `BinEditor` の `useRefocusRegisterButton`(MutationObserver で登録ボタンが有効に戻ったら focus)で局所的に回避した(`findRegisterButton` は登録ボタンのテキスト `登録` に依存)。Tab はネイティブ modal の挙動でダイアログ外の要素には出ないが、境界で一瞬 body を経由する。登録ダイアログの既定フォーカスは「はい」(削除・反映・桁減らしは「いいえ」)。
