@@ -104,7 +104,7 @@
   - _Boundary: Settings Rules_
   - _Requirements: 6.3, 6.4, 6.5, 6.6_
 
-- [ ] 4. サーバー基盤: 設定・ログ・DB・マイグレーション・スキーマ・サンプルデータ
+- [x] 4. サーバー基盤: 設定・ログ・DB・マイグレーション・スキーマ・サンプルデータ
 - [x] 4.1 起動設定の検証を実装する
   - 環境変数から保存先・ログの出力先・ログの水準を読み、必須設定が不足または不正な場合は、不足している設定の名前を列挙したエラーにする
   - 保存先が UNC パス(`\\` で始まる)の場合は不正とする(ドライブ文字にマップされた共有は検出できないベストエフォート)
@@ -220,7 +220,7 @@
   - _Requirements: 7.12, 8.3, 9.1, 9.2, 9.3, 9.5_
 
 - [ ] 6. 共通UI: 画面部品
-- [ ] 6.1 項目別エラーの表示部品を実装する
+- [x] 6.1 項目別エラーの表示部品を実装する
   - 項目別エラーを入力欄の近くに示す部品を用意する
   - 完了の状態: 項目別エラーが対応する欄に表示されることを確認するコンポーネントテストが成功する
   - _Depends: 3.4_
@@ -328,3 +328,4 @@
 - シード投入(4.12): `seedSampleData(db)` は `runInTransaction` 内で全 9 業務テーブルの空判定と投入を行う(`schema_migrations` は対象外)。識別子は固定定数 `TABLE_SEEDS` のみ、値は束縛。`npm run db:seed` は先に `applyMigrations` し、skipped でも終了コード 0。起動側(7.1)からは呼ばない(7.1 でテストにより固定する)。
 - defineAction(5.1): `createAction({ getDb })` が実体、`defineAction` は既定で `getDb()`(テストは一時 DB を注入)。`classifyError` が 5.2 の差し替え点(busy/unavailable/ログ/`revalidate` は 5.2。現状は unexpected の固定文言)。FormData は `Object.fromEntries` 相当で、同名キーが複数なら配列・1 つなら単独値(配列スキーマには `z.preprocess` 等が必要)、File は加工せず渡す。`'use server'` はこのファイルに付けず、各 spec の actions ファイルが付ける。handler は同期のみ。pino の `serverExternalPackages` 再確認は `logUnexpected` を import する 5.2 で行う。バンドルでの `NotFoundError` の `instanceof` 二重化に備え、`name` の併用を 5.2 で検討する。
 - defineAction 失敗時(5.2): busy は記録せず固定文言、unavailable/unexpected は `logUnexpected`(リクエスト ID と操作名付き。ID は利用者向け文言に含めない)。`getDb()` の失敗は unexpected のまま(設定不備は運用側の問題。unavailable にしたければ分類を足す)。再取得(`revalidate`)は成功後のみ・全パスに実行し、失敗しても結果は ok のまま `logUnexpected` に記録。実体は `revalidate.ts`(`ActionDeps.revalidate` で注入)。エラー分類は `classify-error.ts`。pino の `serverExternalPackages` は一時ルートでのビルド確認のみ(追加不要と判断)。**`next start` での実起動確認は 7.1 で行う**。`SQLITE_READONLY`/`NOTADB`/`CORRUPT` は unexpected のまま。
+- UI(6.1): 部品は設計の配置どおり PascalCase(`src/ui/FieldError.tsx`)。`vitest.setup.ts`(ui プロジェクトのみ)に `afterEach(cleanup)` を一括で入れたので、コンポーネントテストで個別の cleanup は不要。`role="alert"` は一括表示だと複数が連続して読み上げられるため、6.5 の画面統合で必要なら `aria-live` のまとめ領域へ切り替える。`name` は空白を含まない識別子が前提。エラー色は `#b00020` を CSS 直書き(将来 `--color-error` に昇格してよい)。
