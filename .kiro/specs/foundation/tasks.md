@@ -227,7 +227,7 @@
   - _Boundary: FieldError_
   - _Requirements: 5.11_
 
-- [ ] 6.2 (P) 確認ダイアログを実装する
+- [x] 6.2 (P) 確認ダイアログを実装する
   - 登録・削除の前に確認を求めるダイアログを用意し、既定の選択を指定できるようにする(削除では「いいえ」)
   - 完了の状態: 削除の確認ダイアログを開くと既定のフォーカスが「いいえ」にあり、回答が呼び出し元に返ることを確認するコンポーネントテストが成功する
   - _Depends: 2_
@@ -329,3 +329,4 @@
 - defineAction(5.1): `createAction({ getDb })` が実体、`defineAction` は既定で `getDb()`(テストは一時 DB を注入)。`classifyError` が 5.2 の差し替え点(busy/unavailable/ログ/`revalidate` は 5.2。現状は unexpected の固定文言)。FormData は `Object.fromEntries` 相当で、同名キーが複数なら配列・1 つなら単独値(配列スキーマには `z.preprocess` 等が必要)、File は加工せず渡す。`'use server'` はこのファイルに付けず、各 spec の actions ファイルが付ける。handler は同期のみ。pino の `serverExternalPackages` 再確認は `logUnexpected` を import する 5.2 で行う。バンドルでの `NotFoundError` の `instanceof` 二重化に備え、`name` の併用を 5.2 で検討する。
 - defineAction 失敗時(5.2): busy は記録せず固定文言、unavailable/unexpected は `logUnexpected`(リクエスト ID と操作名付き。ID は利用者向け文言に含めない)。`getDb()` の失敗は unexpected のまま(設定不備は運用側の問題。unavailable にしたければ分類を足す)。再取得(`revalidate`)は成功後のみ・全パスに実行し、失敗しても結果は ok のまま `logUnexpected` に記録。実体は `revalidate.ts`(`ActionDeps.revalidate` で注入)。エラー分類は `classify-error.ts`。pino の `serverExternalPackages` は一時ルートでのビルド確認のみ(追加不要と判断)。**`next start` での実起動確認は 7.1 で行う**。`SQLITE_READONLY`/`NOTADB`/`CORRUPT` は unexpected のまま。
 - UI(6.1): 部品は設計の配置どおり PascalCase(`src/ui/FieldError.tsx`)。`vitest.setup.ts`(ui プロジェクトのみ)に `afterEach(cleanup)` を一括で入れたので、コンポーネントテストで個別の cleanup は不要。`role="alert"` は一括表示だと複数が連続して読み上げられるため、6.5 の画面統合で必要なら `aria-live` のまとめ領域へ切り替える。`name` は空白を含まない識別子が前提。エラー色は `#b00020` を CSS 直書き(将来 `--color-error` に昇格してよい)。
+- UI(6.2): `ConfirmDialog` は `open` プロップが唯一の真実(回答時に自分では閉じない)。使う側(6.4/6.5)は `{cond && <ConfirmDialog open />}` ではなく `open` で切り替えること(unmount だとフォーカスが元のボタンに戻らない)。実ブラウザ限定の未検証事項(フォーカス復帰・Tab のトラップ・Chrome で Esc を連続して押すと 2 回目の `cancel` が cancelable にならず dialog だけ閉じて `open` が true のまま食い違う件)は 6.5 の画面統合か E2E で確認し、必要なら `onClose` で `open` と同期する。ボタン文言の変更が必要になったら `yesLabel`/`noLabel` を足す。

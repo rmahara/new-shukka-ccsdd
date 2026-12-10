@@ -1,0 +1,21 @@
+.dialog {
+  max-width: 28rem;
+  padding: 20px 24px;
+  border: 1px solid #888;
+  border-radius: 6px;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.message {
+  margin: 0 0 16px;
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
