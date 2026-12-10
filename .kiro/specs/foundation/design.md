@@ -162,7 +162,7 @@ graph TB
     │   │   └── seed/                 # index.ts(投入・空判定)、data-*.ts(架空データ)
     │   └── actions/define-action.ts  # Server Action の共通ラッパー
     └── ui/
-        ├── editor/                   # use-editor-state.ts、EditorLayout.tsx、ActionBar.tsx
+        ├── Editor.tsx                # 共通の画面構成(一覧・入力欄・新規/登録/削除/閉じる。ActionBar 等は同ファイル内の小部品)。useEditorState.ts と editor-reducer.ts(状態遷移)が同じ階層。公開パスは `@/ui/Editor`
         ├── ConfirmDialog.tsx
         ├── CodeComboField.tsx
         └── FieldError.tsx
@@ -250,7 +250,7 @@ sequenceDiagram
 | 6.4 | 差の小数桁 0〜2 | Settings Rules | `parseGosaInjiKeta` | — |
 | 6.5 | 判定基準は 0 以上の数値 | Settings Rules | `parseHanteiKijun` | — |
 | 6.6 | 会社名・工場名の編集画面は作らない | (非提供) | — | — |
-| 7.1 | 共通の画面構成 | Editor Kit | `EditorLayout`、`ActionBar` | — |
+| 7.1 | 共通の画面構成 | Editor Kit | `Editor` | — |
 | 7.2 | 一覧の選択で更新状態 | Editor Kit | `useEditorState` | — |
 | 7.3 | 新規で初期状態 | Editor Kit | `useEditorState` | — |
 | 7.4 | 更新状態でキーを読み取り専用 | Editor Kit | `isKeyLocked` | — |

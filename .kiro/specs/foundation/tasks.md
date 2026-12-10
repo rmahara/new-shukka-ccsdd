@@ -219,7 +219,7 @@
   - _Boundary: DefineAction_
   - _Requirements: 7.12, 8.3, 9.1, 9.2, 9.3, 9.5_
 
-- [ ] 6. 共通UI: 画面部品
+- [x] 6. 共通UI: 画面部品
 - [x] 6.1 項目別エラーの表示部品を実装する
   - 項目別エラーを入力欄の近くに示す部品を用意する
   - 完了の状態: 項目別エラーが対応する欄に表示されることを確認するコンポーネントテストが成功する
@@ -251,7 +251,7 @@
   - _Boundary: Editor Kit_
   - _Requirements: 7.2, 7.3, 7.4, 7.6, 7.7, 7.12_
 
-- [ ] 6.5 一覧と入力欄の共通の画面構成を実装する
+- [x] 6.5 一覧と入力欄の共通の画面構成を実装する
   - 一覧・入力欄・「新規」「登録」「削除」「閉じる」の共通の構成を用意し、状態管理(6.4)と接続する
   - 登録・削除の実行前に確認ダイアログ(6.2)を出し、項目別エラー(6.1)を入力欄の近くに表示する
   - 完了の状態: 行の選択で入力欄に反映され、削除の確認が既定「いいえ」で出て、結果のメッセージが表示されることを確認するコンポーネントテストが成功する
@@ -333,3 +333,4 @@
 - UI(6.3): `CodeComboField` の公開 API は `CodeComboField` と `validateCodeField`(`checkCodeSelection` に委譲。`fieldErrors` のキーはラベル)。照合規則は domain の `matchCode` のみ(大文字小文字・空白無視、完全一致優先。ゼロ埋め・前方一致はない)。未登録の確定では入力を残してエラーを示し、`value` が空でなければ `onChange('')` を呼ぶ。空の Enter はエラー、blur のみでは出さない(空の登録検査は 6.5 が `validateCodeField` で行う)。**6.4/6.5 への申し送り**: 親が `value` を直近に確定した値と同じ値へ戻しても部品は検知しない(例: 未登録入力 zzz を blur した後に「新規」で `''` へ戻す)。エディタの初期化・行の選択は、`key` を変えて再マウントすること。
 - UI(6.4): 状態遷移は純粋な `editorReducer`(`src/ui/editor-reducer.ts`)+薄い `useEditorState`。`keyFields` オプションでキー項目を固定。通知は `{ kind: 'success'|'error'; message; reason? }`。新規登録成功後は update モードへ切り替え(`selectedKey = keyOf(登録した値)`。サーバー側で正規化される場合は登録値と一致しない点に注意)、削除成功は new に戻して初期化。実行中(`isSubmitting`)は選択・新規・入力・確認要求を無視。**一覧の再取得はフックの責務ではなく、`defineAction` の `revalidate`(Server Component が再描画)に任せる**(6.5 で client 側のラッパーを挟む場合は `router.refresh()` 等が要る)。`ACTION_FAILURE_MESSAGE`(ui)と `UNEXPECTED_MESSAGE`(server)は層規則のため複製で、同値を `tests/shared-messages.test.ts` で固定。`confirm` は state を閉包参照するので古い `confirm` を保持しない。6.3 の申し送り: 行の選択・新規でのコード欄の再マウントは、`mode`/`selectedKey` を `key` に使って 6.5 で行う。
 - テスト基盤: ESLint を起動する `tests/layer-rules.test.ts` が並列実行の負荷で既定の 5 秒を超えて落ちることがあったため(6.1 と 6.4 で観測)、node プロジェクトの `testTimeout` を 30 秒にした。ゲートの結果(`npm run check` の終了コード)を確認せずにコミットを続けない(6.4 のコミットは失敗を含んだまま作ってしまい、この修正で解消)。
+- UI(6.5): 共通画面は `src/ui/Editor.tsx`(公開: `Editor`、`EditorProps`、`EditorColumn`、`EditorFieldsContext`、`DEFAULT_*_CONFIRM`。後続 spec は `@/ui/Editor` を import)。設計の `editor/` 分割(`EditorLayout`/`ActionBar`)は単一ファイルにまとめた(design.md も更新済み)。業務画面は `renderFields(ctx)` で `FieldError`/`CodeComboField` を使ってフィールドを組む。入力欄は `key=mode:selectedKey:resetCount` で再マウントし、同じ行の再クリックでも未確定入力を捨てる。登録の確認は既定「はい」、削除は「いいえ」。`role="alert"` はフィールドごと(多数なら `aria-live` のまとめ領域へ)。**後続の補修候補**: 実行中の行クリックで `resetCount` が増えて入力欄の内部状態だけが消える(`isSubmitting` 中は `onSelect` を無効にする)、削除成功後・「新規」後のフォーカス先を決める、Esc の経路テストを `Editor` 単体に足す、行の選択を先頭セルのボタンにする案、`key` に `String(key)` を使うため `K` がオブジェクトだと衝突しうる。**実ブラウザ検証の割当**: ConfirmDialog の Esc 連打・フォーカス復帰・Tab のトラップは、最初のマスタ画面(master-data)の E2E で確認する(foundation の 8.2 は起動スモークのみ)。
