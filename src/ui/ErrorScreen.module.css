@@ -1,0 +1,27 @@
+.screen {
+  max-width: 480px;
+  margin: 64px auto;
+  padding: 24px;
+  font-family: sans-serif;
+}
+
+.message {
+  margin: 0 0 24px;
+  color: #b00020;
+  font-size: 1.1rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.button {
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.link {
+  color: #0b57d0;
+}

@@ -259,7 +259,7 @@
   - _Boundary: Editor Kit_
   - _Requirements: 7.1, 7.5, 7.12_
 
-- [ ] 7. 統合: 起動時の初期化とヘルスチェック・エラー画面
+- [x] 7. 統合: 起動時の初期化とヘルスチェック・エラー画面
 - [x] 7.1 起動時の初期化を組み込む
   - サーバーの起動時に、設定の検証・DB 接続・未適用のマイグレーションの適用を順に行う。保存先が未作成なら自動で利用可能な状態に整える
   - 失敗した場合は、不足している設定名または原因を標準エラーとログに出し、サーバーの起動を確実に中止する。Next.js が初期化の例外で処理を継続する場合に備え、プロセスを終了コード非 0 で終了させる処理を明示する(サンプルデータは投入しない)
@@ -275,7 +275,7 @@
   - _Boundary: HealthRoute_
   - _Requirements: 1.1, 9.5_
 
-- [ ] 7.3 (P) 予期しない描画エラーの画面を実装する
+- [x] 7.3 (P) 予期しない描画エラーの画面を実装する
   - 予期しない描画エラーは、内部情報を出さずに処理に失敗したことを示す画面に切り替える。他の利用者の操作には影響しない
   - 完了の状態: 意図的に例外を起こした画面で、内部情報を含まないエラー画面が表示されることを確認するテストが成功する
   - _Depends: 1.1_
@@ -336,3 +336,4 @@
 - UI(6.5): 共通画面は `src/ui/Editor.tsx`(公開: `Editor`、`EditorProps`、`EditorColumn`、`EditorFieldsContext`、`DEFAULT_*_CONFIRM`。後続 spec は `@/ui/Editor` を import)。設計の `editor/` 分割(`EditorLayout`/`ActionBar`)は単一ファイルにまとめた(design.md も更新済み)。業務画面は `renderFields(ctx)` で `FieldError`/`CodeComboField` を使ってフィールドを組む。入力欄は `key=mode:selectedKey:resetCount` で再マウントし、同じ行の再クリックでも未確定入力を捨てる。登録の確認は既定「はい」、削除は「いいえ」。`role="alert"` はフィールドごと(多数なら `aria-live` のまとめ領域へ)。**後続の補修候補**: 実行中の行クリックで `resetCount` が増えて入力欄の内部状態だけが消える(`isSubmitting` 中は `onSelect` を無効にする)、削除成功後・「新規」後のフォーカス先を決める、Esc の経路テストを `Editor` 単体に足す、行の選択を先頭セルのボタンにする案、`key` に `String(key)` を使うため `K` がオブジェクトだと衝突しうる。**実ブラウザ検証の割当**: ConfirmDialog の Esc 連打・フォーカス復帰・Tab のトラップは、最初のマスタ画面(master-data)の E2E で確認する(foundation の 8.2 は起動スモークのみ)。
 - 起動時の初期化(7.1): `src/instrumentation.ts` の `register()` は `NEXT_RUNTIME==='nodejs'` のときだけ `./server/startup` を動的 import し、`initializeServer(env)`(loadConfig → openDatabase → `registerDb` → applyMigrations)を実行。失敗時は `abortStartup(error)`(ログ→標準エラー→`process.exit(1)`)。**Next.js は `register()` の例外でプロセスを終了しない**(実機で確認: exit=124 まで継続)ため、明示的な終了が必須。`process.exit` は Edge 警告を避けるため `startup.ts` に置く。失敗は `Ready` 表示の後に起きる(数秒だけ待ち受ける)。マイグレーションは `process.cwd()/migrations`(`next start` はプロジェクトルートで起動する前提。別 cwd だと「ディレクトリが見つかりません」で終了。運用手順に明記するか、必要なら `MIGRATIONS_DIR` を追加)。`registerDb` は旧接続を閉じて登録する。pino は `serverExternalPackages` なしで本番起動で動作確認済み。実起動の確認結果(正常: applied 2・WAL・業務テーブル 0 件、DATABASE_PATH 未設定/UNC/LOG_LEVEL 不正は exit=1 で設定名のみ)。残り: `registerDb` の旧接続クローズと初期化途中失敗時の未登録を直接検証するテスト(任意)。
 - ヘルスチェック(7.2): `checkHealth(getDb, log)`(`src/server/health.ts`)が `probeDatabase(db)`(`SELECT 1` と `getSchemaVersion`。null は異常)を実行し、200 `{status:'ok',schemaVersion}` か 503 `{status:'unavailable'}`(内部情報なし)を返す。`/api/health` は `Cache-Control: no-store`。**限界**: 接続が開いている間はディスク上のファイルが壊れても 200 のまま(SQLite のページキャッシュ/shm から応答)。ファイルが消えた場合は `getDb()` が開き直して空 DB になりスキーマ版 null で 503。503 は `logUnexpected(operation:'health')` で記録するが、障害中に監視が頻繁に呼ぶとログが増える(運用で課題になれば同一原因を 60 秒に 1 回へ抑制)。route のテストは `tests/health-route.test.ts`(本文の検証は `health.test.ts` が担保)。
+- エラー画面(7.3): Next.js 16.5 の `error.tsx` では再試行は `retry`(再取得して再描画。`reset` は再取得なし)。`src/app/error.tsx` と `global-error.tsx`(自前の `<html lang="ja"><body>`)が共通部品 `src/ui/ErrorScreen.tsx` を使う。画面には固定文言のみ(例外メッセージ・スタック・digest は出さない)。本番の 500 の生 HTML は殻で文言を含まず、ハイドレーション後に出る(JavaScript 無効では出ない)。RSC ペイロードには digest のハッシュが入る(Next.js の仕様)。`not-found.tsx` は要件外で未作成。実起動(Server/Client Component の例外)で内部情報が出ず、その後も `/`・`/api/health` が 200 であることを確認済み。フォーカス移動は未実装(任意)。
