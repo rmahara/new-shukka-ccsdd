@@ -99,7 +99,7 @@
   - _Requirements: 9.1, 9.2, 9.3, 9.8, 9.9, 10.2, 10.3, 11.5_
 
 - [ ] 4. server/master: 保存・削除の処理(Server Action の中身)
-- [ ] 4.1 契約の登録と削除の処理を作る
+- [x] 4.1 契約の登録と削除の処理を作る
   - 登録は、検証 → 新規なら存在確認(重複は conflict)→ 追加または更新(更新対象が既にない場合は対象なし)の順で行い、確認と書き込みを同じトランザクション内で行う
   - 削除は、実績で使われていれば実績の件数を優先し、そうでなく予定で使われていれば予定の件数を示して拒否し、使われていなければ削除する
   - 完了条件: 重複の拒否、同じ契約コードの新規登録を 2 つの接続から同時に行って 1 件だけ成功すること、実績優先の件数付き拒否、予定のみの拒否、未使用の削除、更新対象が削除済みの場合の対象なしの失敗をテストで確認できる
@@ -232,3 +232,4 @@
 - 2.5: 配合表単位量(unitAmount)の形式検査は「整数 5 桁・小数 4 桁まで」(applyMix の最後のビンの桁増え 8.8 を拒否しないため)。ビン自身の小数桁で縛るのは入力単位量だけ。反映結果との一致は 2.6 の checkReflected が確認する。`MAX_WEIGH_DECIMALS`(4)は bin.ts と mix-rows.ts に重複定義がある(整理は 8.1 の前に共通化してよい)。
 - 2.1〜2.4: 固定文言の一部(電話番号形式、ビン記号形式、整数範囲、細骨材率の範囲)は各 domain ファイル内に定義している。後続で再利用するなら masterMessages へ移す。
 - 型は `domain/master` に置く方針(ui が server/app を import できないため): ContractRow(contract.ts)、BinRow・BinRegisterOutcome(bin.ts)、MixHeaderRow・MixRegisterOutcome(mix-header.ts)、MixRowStored 等(mix-rows.ts)。
+- 4.1: 登録の FormData は `mode`('new'|'update')+契約のキー、削除は `contractCode`。`createContractActions(deps)` ファクトリで一時 DB を注入する(bin・mix の actions も同じ形に揃える)。契約コードは大文字小文字を区別して保存される(foundation の codeText は大文字化しない)。ビン記号のような大文字小文字無視の一意性は契約・配合には要求していない。実並行(2 接続の同時登録)は同期 API の 1 プロセスでは作れないため E2E 7.3 で確認する。
