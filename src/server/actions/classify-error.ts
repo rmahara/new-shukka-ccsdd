@@ -9,6 +9,17 @@ export class NotFoundError extends Error {
   }
 }
 
+/**
+ * handler が投げる。指定した AppError(件数付きの拒否・項目別エラーなど)をそのまま失敗の Result にする。
+ * 投げた時点でトランザクションは取り消される。ログ対象にはしない。
+ */
+export class ActionFailure extends Error {
+  constructor(readonly appError: AppError) {
+    super('message' in appError ? appError.message : 'validation');
+    this.name = 'ActionFailure';
+  }
+}
+
 type OverridableKind = 'conflict' | 'reference' | 'not_found';
 export type ActionMessages = Partial<Record<OverridableKind, string>>;
 
@@ -36,8 +47,19 @@ function isNotFound(error: unknown): boolean {
   );
 }
 
+/** バンドルでクラスが二重になっても判定できるよう、name でも見る(appError を持つ場合のみ)。 */
+function asActionFailure(error: unknown): ActionFailure | undefined {
+  if (error instanceof ActionFailure) return error;
+  if (error instanceof Error && error.name === 'ActionFailure' && 'appError' in error) {
+    return error as ActionFailure;
+  }
+  return undefined;
+}
+
 /** 例外を AppError に分類する。 */
 export function classifyError(error: unknown, messages: ActionMessages | undefined): Classified {
+  const failure = asActionFailure(error);
+  if (failure) return { error: failure.appError, shouldLog: false };
   if (isNotFound(error)) {
     const message = messages?.not_found ?? DEFAULT_MESSAGES.not_found;
     return { error: { kind: 'not_found', message }, shouldLog: false };

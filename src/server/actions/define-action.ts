@@ -8,6 +8,7 @@ import { runInTransaction } from '@/server/db/transaction';
 import { logUnexpected, type UnexpectedContext } from '@/server/logging/logger';
 
 export {
+  ActionFailure,
   BUSY_MESSAGE,
   DEFAULT_MESSAGES,
   NotFoundError,

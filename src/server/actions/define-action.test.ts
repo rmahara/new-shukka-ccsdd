@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { z } from 'zod';
+import type { AppError } from '@/domain/result';
 import { toFieldErrors } from '@/domain/validation';
+import { ActionFailure, classifyError } from '@/server/actions/classify-error';
 import { openDatabase, type Db } from '@/server/db/connection';
 import { applyMigrations } from '@/server/db/migrate';
 import {
@@ -306,6 +308,62 @@ describe('defineAction(共通ラッパー)', () => {
     });
     expect(countContracts()).toBe(0);
   });
+  describe('(j) ActionFailure(handler 個別の拒否)', () => {
+    const rejectAfterInsert = (appError: AppError, messages?: ActionMessages) =>
+      action({
+        name: 'rejectOp',
+        schema: contractSchema,
+        messages,
+        revalidate: ['/a'],
+        handler: (input, tx) => {
+          insertContract(tx, input.code, input.name);
+          throw new ActionFailure(appError);
+        },
+      })(form({ code: 'F1', name: '甲' }));
+
+    it('種別・文言をそのまま返し、変更を取り消し、ログも再取得もしない(既定文言で上書きされない)', async () => {
+      const appError: AppError = {
+        kind: 'reference',
+        message: '予定が 3 件あるため削除できません',
+      };
+      const result = await rejectAfterInsert(appError, { reference: '上書きされてはならない' });
+      expect(result).toEqual({ ok: false, error: appError });
+      expect(countContracts()).toBe(0);
+      expect(logSpy).not.toHaveBeenCalled();
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it('項目別エラー(validation)をそのまま保って返す', async () => {
+      const appError: AppError = {
+        kind: 'validation',
+        fieldErrors: { code: '重複しています', name: '長すぎます' },
+      };
+      expect(await rejectAfterInsert(appError)).toEqual({ ok: false, error: appError });
+      expect(countContracts()).toBe(0);
+    });
+
+    it('conflict / not_found の種別も保つ', async () => {
+      const conflict: AppError = { kind: 'conflict', message: '契約コードは使用済みです' };
+      const notFound: AppError = { kind: 'not_found', message: '対象がありません' };
+      expect(await rejectAfterInsert(conflict)).toEqual({ ok: false, error: conflict });
+      expect(await rejectAfterInsert(notFound)).toEqual({ ok: false, error: notFound });
+    });
+
+    it('クラスが二重になっても name で判定する(appError を持つ name 一致の Error)', () => {
+      const appError: AppError = { kind: 'reference', message: '件数付き' };
+      const twin = Object.assign(new Error('twin'), { name: 'ActionFailure', appError });
+      expect(classifyError(twin, undefined)).toEqual({ error: appError, shouldLog: false });
+    });
+
+    it('name だけ一致して appError を持たない Error は想定外として扱う', () => {
+      const fake = Object.assign(new Error('fake'), { name: 'ActionFailure' });
+      expect(classifyError(fake, undefined)).toMatchObject({
+        error: { kind: 'unexpected' },
+        shouldLog: true,
+      });
+    });
+  });
+
   describe('5.2 失敗時の扱いと再取得', () => {
     const DB_PATH_MARK = 'C:\\data\\secret\\app.db';
     const ok0 = (name: string, extra: Partial<Parameters<typeof action>[0]> = {}) =>
