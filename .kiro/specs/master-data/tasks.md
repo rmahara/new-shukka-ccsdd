@@ -163,7 +163,7 @@
   - _Requirements: 6.4, 6.6, 6.7, 7.1, 8.1, 8.9, 8.10, 9.4, 10.1, 11.1, 11.2_
 
 - [ ] 6. 画面の組み立てと統合
-- [ ] 6.1 (P) 契約画面と Server Action の入口をつなぐ
+- [x] 6.1 (P) 契約画面と Server Action の入口をつなぐ
   - 契約画面(`/master/contracts`)で、サーバー側でリポジトリから一覧を読み取り、契約の編集コンポーネントへ一覧と Server Action を渡す。Server Action の入口は画面ごとの薄い入口(`'use server'`)として置く
   - 完了条件: ビルドと層規則の lint が通り、起動した画面が一覧を描画することを(E2E か画面取得のテストで)自動で確認できる
   - _Boundary: app (master/contracts)_
@@ -236,3 +236,4 @@
 - 4.2: 区分の上限超過は validation(キー materialKind)。使用中ビンの材料区分の変更を禁止する要件は無く、実装も上限判定のみ行う(現行の挙動の確認が取れていない。validate-impl で要確認の項目として残す)。確認済みの印は桁減らしの警告だけを省き、他の検査(重複・上限・存在確認)は常に行う。`needs_confirmation` も成功の Result なので revalidate が 1 回呼ばれる(DB は不変)。
 - 4.3: HG-10(実績使用中の配合の空欄化の拒否)は未使用ビンの保存済み行も対象(要件 9.3 と衝突するときは 9.7 を優先)。拒否は validation で `<binNo>.unitAmount`。未使用ビンの行にエラーが付くと画面(5.3/5.4)は使用中ビンの行しか表示しないため、**行に結びつかない fieldErrors は一般エラーとして必ず表示する**(5.4 の完了条件に含める)。FormData: `mode`+配合ヘッダのキー+`rows`(JSON 文字列。行なしは `'[]'`)。9.8・9.9 は mix_bin_amounts の挿入前トリガーで失敗させるテストで runInTransaction のロールバックを確認(E2E では人為的に起こしにくい)。
 - 5.4: MixEditor の props は `{ rows: MixHeaderRow[]; details: Record<mixNo, MixRowStored[]>; bins: BinRow[]; register; remove; onClose }`。反映なしの登録はクライアントで判定せずサーバーの reflect 拒否に任せ、`reflect`・未使用ビンの `<binNo>.unitAmount` などは表の下に一般エラーとして表示する。反映確認ダイアログ閉鎖後のフォーカス復帰は jsdom で確認できないため 7.2 の実ブラウザ確認に含める(反映ボタンを確認中に無効化しているため body に戻る可能性)。
+- 6.1(6.2/6.3 も同じ形): `src/app/master/<screen>/` に `actions.ts`(`'use server'`。async 関数のみ export、既定の `xActions.register/remove` を呼ぶだけ)、`<Screen>Screen.tsx`(`'use client'`。`onClose` で `router.push('/')`。props は `ComponentProps<typeof Editor>` から onClose を除いた型)、`page.tsx`(Server Component。`export const dynamic = 'force-dynamic'`、h1 と `<main>`、`getDb()` で一覧を読み Row 型へ変換して渡す)、`page.test.tsx`(インメモリ DB + `registerDb`、`await Page()` を描画、next/navigation はモック)。
