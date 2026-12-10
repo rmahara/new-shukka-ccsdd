@@ -282,7 +282,7 @@
   - _Boundary: ErrorBoundary_
   - _Requirements: 9.1, 9.5_
 
-- [ ] 8. 検証: 網羅率・起動スモーク・最終確認
+- [x] 8. 検証: 網羅率・起動スモーク・最終確認
 - [x] 8.1 網羅率の計測を導入する
   - 網羅率を計測し、純粋ロジックとサーバーのコードに 80% の下限を設定する
   - 完了の状態: 網羅率の報告が出力され、80% 以上であり、下限を下回ると専用のコマンドが失敗する
@@ -296,7 +296,7 @@
   - _Depends: 1.5, 7.2, 7.3_
   - _Requirements: 1.1, 1.4, 1.5_
 
-- [ ] 8.3 クリーンな状態で全体の確認を行う
+- [x] 8.3 クリーンな状態で全体の確認を行う
   - クリーンな作業ツリーで依存関係の導入から、自動テスト、型検査、静的チェック、ビルドまでを通す。網羅率の下限を満たすことを確認する
   - 完了の状態: 上記の全コマンドが成功し、網羅率の基準を満たす
   - _Depends: 8.1, 8.2_
@@ -339,3 +339,4 @@
 - エラー画面(7.3): Next.js 16.5 の `error.tsx` では再試行は `retry`(再取得して再描画。`reset` は再取得なし)。`src/app/error.tsx` と `global-error.tsx`(自前の `<html lang="ja"><body>`)が共通部品 `src/ui/ErrorScreen.tsx` を使う。画面には固定文言のみ(例外メッセージ・スタック・digest は出さない)。本番の 500 の生 HTML は殻で文言を含まず、ハイドレーション後に出る(JavaScript 無効では出ない)。RSC ペイロードには digest のハッシュが入る(Next.js の仕様)。`not-found.tsx` は要件外で未作成。実起動(Server/Client Component の例外)で内部情報が出ず、その後も `/`・`/api/health` が 200 であることを確認済み。フォーカス移動は未実装(任意)。
 - 網羅率(8.1): `npm run coverage`(`vitest run --coverage`、`@vitest/coverage-v8` 5.1.2 を vitest と同版で完全固定)。対象は `src/domain/**` と `src/server/**`(テストと `src/server/db/seed/data-*.ts` を除外。ui・app・scripts・instrumentation は対象外)。下限は lines/functions/statements/branches 80% を全体と**ファイルごと**(`perFile`)の両方に課し、下回ると終了コード非 0(閾値を上げて確認済み)。`npm run check` には含めない(8.3 で別途実行)。実測 Stmts 98.0% / Branches 95.9% / Funcs 100% / Lines 98.6%。対象外の ui・app の網羅率は 8.3 の最終確認で参考値として確認する。
 - 起動スモーク(8.2): `npm run e2e` は webServer が `node e2e/prepare.mjs`(`test-results/e2e-data` を削除)→ `npm run build` → `next start -p 3120`。`startup.spec.ts` が `/`・`/api/health`(schemaVersion は `migrations/` の最終ファイル名と一致)・スキーマ(別接続の readonly で schema_migrations と業務 9 テーブル)・サンプルデータ 0 件・404 を確認。`failed-startup.spec.ts` は `node node_modules/next/dist/bin/next start -p 3121` を `DATABASE_PATH` なし/`LOG_LEVEL=bogus` で起動し、標準エラーに設定名が出て終了コード非 0 になることを確認(30 秒で SIGKILL)。**失敗起動のテストは webServer が作る `.next` に依存する**(単独実行時は先にビルドが必要)。標準エラーの検査は設定名の文字列のみ(「未設定の設定: DATABASE_PATH」全体まで厳密化するのは任意)。
+- クリーン確認(8.3): クリーンなクローンで `npm ci` → `npm run check` → `npm run coverage` → `npm run build` → `npm run e2e` がすべて終了コード 0(628 テスト、網羅率 Stmts 98.0 / Branches 95.9 / Funcs 100 / Lines 98.6、E2E 7 件)。**初回は `format:check` が 106 ファイルで失敗**: Windows の autocrlf でクローンが CRLF になり Prettier の `endOfLine: lf` と食い違ったため。`.gitattributes`(`* text=auto eol=lf`)を追加して解消。以後の spec でも改行は LF 固定。
