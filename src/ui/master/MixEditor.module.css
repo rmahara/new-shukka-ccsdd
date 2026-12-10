@@ -1,0 +1,22 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.reflectBar {
+  margin: 12px 0 8px;
+}
+
+.generalErrors {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.generalError {
+  margin: 0 0 4px;
+  color: #b00020;
+  font-size: 0.875rem;
+}
