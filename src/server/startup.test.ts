@@ -52,10 +52,10 @@ describe('initializeServer', () => {
 
   it('空の保存先にスキーマを作り、getDb() から同じ接続を取得できる', () => {
     const result = initializeServer(env(), { logger });
-    expect(result.applied).toHaveLength(2);
+    expect(result.applied).toHaveLength(3);
     const db = getDb();
     const rows = db.prepare('SELECT id FROM schema_migrations ORDER BY id').all();
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(db.pragma('journal_mode', { simple: true })).toBe('wal');
     expect(getDb()).toBe(db);
   });
@@ -69,7 +69,7 @@ describe('initializeServer', () => {
   it('2 回呼んでもマイグレーションを再適用しない', () => {
     const first = initializeServer(env(), { logger });
     const second = initializeServer(env(), { logger });
-    expect(first.applied).toHaveLength(2);
+    expect(first.applied).toHaveLength(3);
     expect(second.applied).toHaveLength(0);
     expect(second.version).toBe(first.version);
   });
@@ -116,8 +116,8 @@ describe('initializeServer', () => {
   });
 
   it('既定のマイグレーションのディレクトリは cwd 直下の migrations を指す', () => {
-    // vitest は プロジェクトルートで実行される。既定値で 2 ファイルが見つかる
-    expect(initializeServer(env(), { logger }).applied).toHaveLength(2);
+    // vitest は プロジェクトルートで実行される。既定値で 3 ファイルが見つかる
+    expect(initializeServer(env(), { logger }).applied).toHaveLength(3);
   });
 });
 

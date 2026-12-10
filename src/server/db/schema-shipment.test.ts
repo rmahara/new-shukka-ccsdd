@@ -448,22 +448,23 @@ describe('出荷系スキーマ(初回マイグレーション 2/2)', () => {
     });
   });
 
-  it('初回マイグレーション全体(2 ファイル)を空の保存先に適用でき、再実行しても結果が変わらない', () => {
+  it('マイグレーション全体(3 ファイル)を空の保存先に適用でき、再実行しても結果が変わらない', () => {
     const fresh = openDatabase(join(dir, 'fresh.db'));
     try {
       const first = applyMigrations(fresh, MIGRATIONS_DIR);
       expect(first.applied).toEqual([
         '202612090001_init_masters.sql',
         '202612090002_init_shipment.sql',
+        '202612100001_bins_symbol_unique.sql',
       ]);
-      expect(first.version).toBe('202612090002_init_shipment');
+      expect(first.version).toBe('202612100001_bins_symbol_unique');
       const snapshot = (): unknown[] =>
         fresh.prepare('SELECT id, checksum FROM schema_migrations ORDER BY id').all();
       const schema = (): unknown[] =>
         fresh.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all();
       const before = snapshot();
       const schemaBefore = schema();
-      expect(before).toHaveLength(2);
+      expect(before).toHaveLength(3);
 
       const second = applyMigrations(fresh, MIGRATIONS_DIR);
       expect(second.applied).toEqual([]);
