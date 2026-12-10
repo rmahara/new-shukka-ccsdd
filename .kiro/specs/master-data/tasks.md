@@ -177,7 +177,7 @@
   - _Depends: 4.2, 5.2_
   - _Requirements: 3.8, 5.3, 11.1_
 
-- [ ] 6.3 (P) 配合画面と Server Action の入口をつなぐ
+- [x] 6.3 (P) 配合画面と Server Action の入口をつなぐ
   - 配合画面(`/master/mixes`)で、配合の一覧・全配合の行・ビン一覧を読み取り、配合の編集コンポーネントへ渡す。入口は薄い `'use server'` にする
   - 完了条件: ビルドと層規則の lint が通り、画面が一覧を描画することを自動で確認できる
   - _Boundary: app (master/mixes)_
