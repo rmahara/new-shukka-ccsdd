@@ -242,7 +242,7 @@
   - _Boundary: CodeComboField_
   - _Requirements: 7.8, 7.9, 7.10, 7.11_
 
-- [ ] 6.4 編集の状態管理を実装する
+- [x] 6.4 編集の状態管理を実装する
   - 状態は新規・更新と、選択中のキー、入力値、項目別エラー、確認待ち(登録・削除)、通知で表す
   - 一覧の行を選ぶと更新の状態になり、「新規」で入力欄が初期状態の新規の状態になる。更新の状態ではキー項目を変更できない
   - 結果を受け取ったら、重複・削除済みなどのメッセージを通知として持ち、入力値を保持する。成功時は一覧の再取得を要求して結果を示す
@@ -331,3 +331,4 @@
 - UI(6.1): 部品は設計の配置どおり PascalCase(`src/ui/FieldError.tsx`)。`vitest.setup.ts`(ui プロジェクトのみ)に `afterEach(cleanup)` を一括で入れたので、コンポーネントテストで個別の cleanup は不要。`role="alert"` は一括表示だと複数が連続して読み上げられるため、6.5 の画面統合で必要なら `aria-live` のまとめ領域へ切り替える。`name` は空白を含まない識別子が前提。エラー色は `#b00020` を CSS 直書き(将来 `--color-error` に昇格してよい)。
 - UI(6.2): `ConfirmDialog` は `open` プロップが唯一の真実(回答時に自分では閉じない)。使う側(6.4/6.5)は `{cond && <ConfirmDialog open />}` ではなく `open` で切り替えること(unmount だとフォーカスが元のボタンに戻らない)。実ブラウザ限定の未検証事項(フォーカス復帰・Tab のトラップ・Chrome で Esc を連続して押すと 2 回目の `cancel` が cancelable にならず dialog だけ閉じて `open` が true のまま食い違う件)は 6.5 の画面統合か E2E で確認し、必要なら `onClose` で `open` と同期する。ボタン文言の変更が必要になったら `yesLabel`/`noLabel` を足す。
 - UI(6.3): `CodeComboField` の公開 API は `CodeComboField` と `validateCodeField`(`checkCodeSelection` に委譲。`fieldErrors` のキーはラベル)。照合規則は domain の `matchCode` のみ(大文字小文字・空白無視、完全一致優先。ゼロ埋め・前方一致はない)。未登録の確定では入力を残してエラーを示し、`value` が空でなければ `onChange('')` を呼ぶ。空の Enter はエラー、blur のみでは出さない(空の登録検査は 6.5 が `validateCodeField` で行う)。**6.4/6.5 への申し送り**: 親が `value` を直近に確定した値と同じ値へ戻しても部品は検知しない(例: 未登録入力 zzz を blur した後に「新規」で `''` へ戻す)。エディタの初期化・行の選択は、`key` を変えて再マウントすること。
+- UI(6.4): 状態遷移は純粋な `editorReducer`(`src/ui/editor-reducer.ts`)+薄い `useEditorState`。`keyFields` オプションでキー項目を固定。通知は `{ kind: 'success'|'error'; message; reason? }`。新規登録成功後は update モードへ切り替え(`selectedKey = keyOf(登録した値)`。サーバー側で正規化される場合は登録値と一致しない点に注意)、削除成功は new に戻して初期化。実行中(`isSubmitting`)は選択・新規・入力・確認要求を無視。**一覧の再取得はフックの責務ではなく、`defineAction` の `revalidate`(Server Component が再描画)に任せる**(6.5 で client 側のラッパーを挟む場合は `router.refresh()` 等が要る)。`ACTION_FAILURE_MESSAGE`(ui)と `UNEXPECTED_MESSAGE`(server)は層規則のため複製で、同値を `tests/shared-messages.test.ts` で固定。`confirm` は state を閉包参照するので古い `confirm` を保持しない。6.3 の申し送り: 行の選択・新規でのコード欄の再マウントは、`mode`/`selectedKey` を `key` に使って 6.5 で行う。
