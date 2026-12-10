@@ -70,6 +70,15 @@ export function getDb(): Db {
   return db;
 }
 
+/** 起動初期化で開いた接続を、getDb() が返す 1 プロセス 1 接続として登録する。 */
+export function registerDb(db: Db): void {
+  const holder = globalThis as GlobalWithDb;
+  const previous = holder[DB_KEY];
+  holder[DB_KEY] = db;
+  // 同じプロセスで初期化が繰り返されても、接続を増やさない
+  if (previous && previous !== db && previous.open) previous.close();
+}
+
 /** 保持している接続を閉じて解放する(終了処理・テスト用)。 */
 export function closeDb(): void {
   const holder = globalThis as GlobalWithDb;
