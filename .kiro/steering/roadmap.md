@@ -32,7 +32,7 @@ legacy-shukka(C# WinForms + SQLite の生コン出荷管理)を、Next.js(TypeSc
   - 納入書の「累計」「記号」の算出(report-pdf が持つ。元データは shukka-flow と master-data)
 
 ## Specs (dependency order)
-- [ ] foundation -- プロジェクト雛形、DBスキーマと接続、10進演算・丸め、入力検証、共通UI部品、サンプルデータ投入。Dependencies: none
+- [x] foundation -- プロジェクト雛形、DBスキーマと接続、10進演算・丸め、入力検証、共通UI部品、サンプルデータ投入。Dependencies: none
 - [ ] master-data -- 契約・配合(配合表単位量への反映を含む)・計量ビンのマスタ管理。Dependencies: foundation
 - [ ] shukka-flow -- 出荷予定・出荷実績(伝票)・動荷重の登録と、出荷No/枝番/伝票No/バッチの採番。Dependencies: foundation, master-data
 - [ ] tanniryo-calc -- 単位量の順算・逆算、〔A〕〔B〕、差と合否判定、出力条件。Dependencies: foundation, master-data, shukka-flow
