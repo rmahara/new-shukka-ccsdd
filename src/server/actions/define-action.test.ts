@@ -1,19 +1,24 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { z } from 'zod';
 import { toFieldErrors } from '@/domain/validation';
 import { openDatabase, type Db } from '@/server/db/connection';
 import { applyMigrations } from '@/server/db/migrate';
 import {
+  BUSY_MESSAGE,
+  UNAVAILABLE_MESSAGE,
   createAction,
   DEFAULT_MESSAGES,
   NotFoundError,
+  type ActionDeps,
   type ActionMessages,
   UNEXPECTED_MESSAGE,
   formDataToObject,
 } from '@/server/actions/define-action';
+import { createLogger, logUnexpected } from '@/server/logging/logger';
+import { Writable } from 'node:stream';
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, '../../../migrations');
 
@@ -36,6 +41,8 @@ describe('defineAction(共通ラッパー)', () => {
   let dir: string;
   let db: Db;
   let action: ReturnType<typeof createAction>;
+  let logSpy: Mock<NonNullable<ActionDeps['logUnexpected']>>;
+  let revalidateSpy: Mock<NonNullable<ActionDeps['revalidate']>>;
 
   const countContracts = (): number =>
     (db.prepare('SELECT COUNT(*) AS c FROM contracts').get() as { c: number }).c;
@@ -50,7 +57,13 @@ describe('defineAction(共通ラッパー)', () => {
     dir = mkdtempSync(join(tmpdir(), 'shukka-action-'));
     db = openDatabase(join(dir, 'app.db'));
     applyMigrations(db, MIGRATIONS_DIR);
-    action = createAction({ getDb: () => db });
+    logSpy = vi.fn<NonNullable<ActionDeps['logUnexpected']>>();
+    revalidateSpy = vi.fn<NonNullable<ActionDeps['revalidate']>>();
+    action = createAction({
+      getDb: () => db,
+      logUnexpected: logSpy,
+      revalidate: revalidateSpy,
+    });
   });
   afterEach(() => {
     if (db.open) db.close();
@@ -224,6 +237,7 @@ describe('defineAction(共通ラッパー)', () => {
         error: { kind: 'unexpected' },
       });
       const noDb = createAction({
+        logUnexpected: logSpy,
         getDb: () => {
           throw new Error('設定が不正です C:\\secret');
         },
@@ -291,5 +305,219 @@ describe('defineAction(共通ラッパー)', () => {
       error: { kind: 'unexpected', message: UNEXPECTED_MESSAGE },
     });
     expect(countContracts()).toBe(0);
+  });
+  describe('5.2 失敗時の扱いと再取得', () => {
+    const DB_PATH_MARK = 'C:\\data\\secret\\app.db';
+    const ok0 = (name: string, extra: Partial<Parameters<typeof action>[0]> = {}) =>
+      action({ name, schema: z.object({}), handler: () => 1, ...extra });
+
+    it('(a) busy: ロック待ち超過は busy・固定文言で、内部情報なし・ログ記録なし', async () => {
+      const other = openDatabase(join(dir, 'app.db'), { busyTimeoutMs: 150 });
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const run = createAction({
+          getDb: () => other,
+          logUnexpected: logSpy,
+          revalidate: revalidateSpy,
+        })({
+          name: 'busyOp',
+          schema: contractSchema,
+          revalidate: ['/contracts'],
+          handler: (input, tx) => insertContract(tx, input.code, input.name),
+        });
+        const result = await run(form({ code: 'B1', name: 'b' }));
+        expect(result).toEqual({ ok: false, error: { kind: 'busy', message: BUSY_MESSAGE } });
+        expect(JSON.stringify(result)).not.toMatch(/SQLITE|database is locked|app\.db/);
+        expect(logSpy).not.toHaveBeenCalled();
+        expect(revalidateSpy).not.toHaveBeenCalled();
+      } finally {
+        db.exec('ROLLBACK');
+        other.close();
+      }
+      expect(countContracts()).toBe(0);
+    });
+
+    it('(b) unavailable: 接続不可は固定文言で、ログにリクエスト ID・操作名・スタックが残る', async () => {
+      const cause = Object.assign(new Error(`unable to open database file ${DB_PATH_MARK}`), {
+        code: 'SQLITE_CANTOPEN',
+      });
+      const run = createAction({
+        getDb: () => {
+          throw cause;
+        },
+        logUnexpected: logSpy,
+        revalidate: revalidateSpy,
+      })({ name: 'openOp', schema: z.object({}), handler: () => 1 });
+      const result = await run(new FormData());
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'unavailable', message: UNAVAILABLE_MESSAGE },
+      });
+      expect(JSON.stringify(result)).not.toContain(DB_PATH_MARK);
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      const [context, logged] = logSpy.mock.calls[0]!;
+      expect(context.operation).toBe('openOp');
+      expect(context.requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(logged).toBe(cause);
+      expect((logged as Error).stack).toContain(DB_PATH_MARK.slice(0, 6));
+    });
+
+    it('(c) unexpected: NOT NULL 違反は固定文言で、ログに詳細が渡る', async () => {
+      const run = action({
+        name: 'nnOp',
+        schema: z.object({}),
+        handler: (_i, tx) =>
+          tx.prepare('INSERT INTO contracts (contract_code) VALUES (NULL)').run(),
+      });
+      const result = await run(new FormData());
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'unexpected', message: UNEXPECTED_MESSAGE },
+      });
+      expect(JSON.stringify(result)).not.toMatch(/NOT NULL|contracts|SQLITE/);
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      const [context, logged] = logSpy.mock.calls[0]!;
+      expect(context.operation).toBe('nnOp');
+      expect(String((logged as Error).message)).toMatch(/NOT NULL/);
+    });
+
+    it('conflict/reference/not_found/validation はログに残さない', async () => {
+      await register()(form({ code: 'K1', name: '甲' }));
+      await register()(form({ code: 'K1', name: '乙' }));
+      await register()(form({ code: '', name: '' }));
+      await action({
+        name: 'nf',
+        schema: z.object({}),
+        handler: () => {
+          throw new NotFoundError();
+        },
+      })(new FormData());
+      expect(logSpy).not.toHaveBeenCalled();
+    });
+
+    it('(d) ログ関数が例外を投げても、結果が返る', async () => {
+      logSpy.mockImplementation(() => {
+        throw new Error('log sink down');
+      });
+      const run = action({
+        name: 'boom',
+        schema: z.object({}),
+        handler: () => {
+          throw new Error('x');
+        },
+      });
+      await expect(run(new FormData())).resolves.toEqual({
+        ok: false,
+        error: { kind: 'unexpected', message: UNEXPECTED_MESSAGE },
+      });
+    });
+
+    it('(e) リクエスト ID は呼び出しごとに異なる', async () => {
+      const run = action({
+        name: 'boom',
+        schema: z.object({}),
+        handler: () => {
+          throw new Error('x');
+        },
+      });
+      await run(new FormData());
+      await run(new FormData());
+      const ids = logSpy.mock.calls.map(([context]) => context.requestId);
+      expect(ids).toHaveLength(2);
+      expect(new Set(ids).size).toBe(2);
+    });
+
+    describe('(f) revalidate', () => {
+      it('成功時に指定パスの数だけ呼ばれる', async () => {
+        const result = await ok0('rv', { revalidate: ['/a', '/b'] })(new FormData());
+        expect(result.ok).toBe(true);
+        expect(revalidateSpy.mock.calls.map(([p]) => p)).toEqual(['/a', '/b']);
+      });
+
+      it('指定がなければ呼ばれない', async () => {
+        await ok0('rv')(new FormData());
+        expect(revalidateSpy).not.toHaveBeenCalled();
+      });
+
+      it('失敗のどの種類でも呼ばれない', async () => {
+        const paths = ['/a'] as const;
+        const failing = (name: string, error: unknown) =>
+          action({
+            name,
+            schema: z.object({}),
+            revalidate: paths,
+            handler: () => {
+              throw error;
+            },
+          })(new FormData());
+        const coded = (code: string) => Object.assign(new Error('e'), { code });
+        await failing('nf', new NotFoundError());
+        await failing('conflict', coded('SQLITE_CONSTRAINT_UNIQUE'));
+        await failing('reference', coded('SQLITE_CONSTRAINT_FOREIGNKEY'));
+        await failing('busy', coded('SQLITE_BUSY'));
+        await failing('unavailable', coded('SQLITE_CANTOPEN'));
+        await failing('unexpected', new Error('x'));
+        await action({ name: 'v', schema: contractSchema, revalidate: paths, handler: () => 1 })(
+          form({ code: '', name: '' }),
+        );
+        expect(revalidateSpy).not.toHaveBeenCalled();
+      });
+
+      it('再取得が例外を投げても例外は伝播せず、保存済みの成功結果を保ち、ログに残す', async () => {
+        revalidateSpy.mockImplementation(() => {
+          throw new Error('revalidate down');
+        });
+        const result = await register()(form({ code: 'R1', name: 'r' }));
+        expect(result).toEqual({ ok: true, value: { saved: 'R1' } });
+        const run = action({
+          name: 'rvFail',
+          schema: contractSchema,
+          revalidate: ['/c'],
+          handler: (input, tx) => insertContract(tx, input.code, input.name),
+        });
+        await expect(run(form({ code: 'R2', name: 'r' }))).resolves.toMatchObject({ ok: true });
+        expect(countContracts()).toBe(2);
+        expect(logSpy).toHaveBeenCalledTimes(1);
+        expect(logSpy.mock.calls[0]![0].operation).toBe('rvFail');
+      });
+    });
+
+    it('(g) 実ロガー: 操作名・リクエスト ID・種別・スタックが出て、秘密のキーはマスクされる', async () => {
+      let text = '';
+      const stdout = new Writable({
+        write(chunk: Buffer, _enc, done) {
+          text += chunk.toString();
+          done();
+        },
+      });
+      const logger = createLogger(
+        { databasePath: 'x.db', logDir: null, logLevel: 'info' },
+        { stdout },
+      );
+      const real = createAction({
+        getDb: () => db,
+        logUnexpected: (context, error) => logUnexpected(context, error, logger),
+        revalidate: revalidateSpy,
+      });
+      const secretError = Object.assign(new TypeError('failed'), { token: 'tok-12345-secret' });
+      const result = await real({
+        name: 'realLog',
+        schema: z.object({}),
+        handler: () => {
+          throw secretError;
+        },
+      })(new FormData());
+      expect(result).toMatchObject({ ok: false, error: { kind: 'unexpected' } });
+      const line = JSON.parse(text.trim().split('\n')[0]!) as {
+        operation?: string;
+        requestId?: string;
+        err?: unknown;
+      };
+      expect(line.operation).toBe('realLog');
+      expect(line.requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(JSON.stringify(line.err)).toContain('TypeError');
+      expect(JSON.stringify(line.err)).toContain('stack');
+      expect(text).not.toContain('tok-12345-secret');
+    });
   });
 });

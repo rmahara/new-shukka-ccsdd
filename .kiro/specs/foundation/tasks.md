@@ -201,7 +201,7 @@
   - _Boundary: Seed_
   - _Requirements: 3.1, 3.2, 3.5, 3.6_
 
-- [ ] 5. サーバーアクション: 共通ラッパー
+- [x] 5. サーバーアクション: 共通ラッパー
 - [x] 5.1 検証とトランザクションを行う共通ラッパーを実装する
   - 画面と同じスキーマでサーバー側の入力を再検証し、失敗は項目別エラー(validation)として返す。成功した入力でトランザクション内の処理を実行する
   - 重複(conflict: 新規状態で既存キーを登録)は「すでに登録されています」、更新対象がすでに削除されている場合(not_found)は「ほかの利用者が削除した可能性がある」こと、存在しない親の参照や使用中データの削除(reference)は「関連するデータがあるため操作できない」ことを示す結果に変換する。業務画面が3種の文言を上書きできる
@@ -210,7 +210,7 @@
   - _Boundary: DefineAction_
   - _Requirements: 2.6, 2.9, 5.11, 5.12, 7.6, 7.7_
 
-- [ ] 5.2 失敗時の扱いと再取得を実装する
+- [x] 5.2 失敗時の扱いと再取得を実装する
   - ロック待ち超過(busy)・接続不可(unavailable)・予期しない(unexpected)エラーを結果に変換する。利用者向けのメッセージは固定文言とし、内部情報(SQL・パス・スタック)を含めない
   - 予期しないエラーと接続不可は、呼び出しごとに生成するリクエスト ID と操作名を付けてログに詳細を記録する
   - 失敗時は処理を取り消し、例外を呼び出し元へ伝播させない。成功後は、指定した画面の一覧が再取得される(テストでは再取得の要求を差し替えて確認する)
@@ -327,3 +327,4 @@
 - シード出荷系(4.11): `data-shipment.ts`(予定・指示配合値・実績)、`data-shipment-batch-builder.ts`(`batch()` が空白区切りの小数文字列を 66 バッチ=536 行に展開、個数不一致は例外)、`data-shipment-batches-{a,b}.ts` と `data-shipment-batches.ts`(`SEED_BATCH_RECORDS`)。日付は現行どおり固定(2026-12-01〜12-04、12-07)。4.12 は挿入順(契約・配合・ビン・設定 → 配合表単位量 → 予定 → 指示配合値 → 実績 → 動荷重)で投入し、これらをまとめる index を作る。判定の境界値ケース(12/03 002-02-01 のセメント +1.0036%)の丸め前後の扱いは tanniryo-calc が確認する。
 - シード投入(4.12): `seedSampleData(db)` は `runInTransaction` 内で全 9 業務テーブルの空判定と投入を行う(`schema_migrations` は対象外)。識別子は固定定数 `TABLE_SEEDS` のみ、値は束縛。`npm run db:seed` は先に `applyMigrations` し、skipped でも終了コード 0。起動側(7.1)からは呼ばない(7.1 でテストにより固定する)。
 - defineAction(5.1): `createAction({ getDb })` が実体、`defineAction` は既定で `getDb()`(テストは一時 DB を注入)。`classifyError` が 5.2 の差し替え点(busy/unavailable/ログ/`revalidate` は 5.2。現状は unexpected の固定文言)。FormData は `Object.fromEntries` 相当で、同名キーが複数なら配列・1 つなら単独値(配列スキーマには `z.preprocess` 等が必要)、File は加工せず渡す。`'use server'` はこのファイルに付けず、各 spec の actions ファイルが付ける。handler は同期のみ。pino の `serverExternalPackages` 再確認は `logUnexpected` を import する 5.2 で行う。バンドルでの `NotFoundError` の `instanceof` 二重化に備え、`name` の併用を 5.2 で検討する。
+- defineAction 失敗時(5.2): busy は記録せず固定文言、unavailable/unexpected は `logUnexpected`(リクエスト ID と操作名付き。ID は利用者向け文言に含めない)。`getDb()` の失敗は unexpected のまま(設定不備は運用側の問題。unavailable にしたければ分類を足す)。再取得(`revalidate`)は成功後のみ・全パスに実行し、失敗しても結果は ok のまま `logUnexpected` に記録。実体は `revalidate.ts`(`ActionDeps.revalidate` で注入)。エラー分類は `classify-error.ts`。pino の `serverExternalPackages` は一時ルートでのビルド確認のみ(追加不要と判断)。**`next start` での実起動確認は 7.1 で行う**。`SQLITE_READONLY`/`NOTADB`/`CORRUPT` は unexpected のまま。

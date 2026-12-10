@@ -1,29 +1,20 @@
 import type { z } from 'zod';
-import { err, ok, type AppError, type Result } from '@/domain/result';
+import { err, ok, type Result } from '@/domain/result';
 import { toFieldErrors } from '@/domain/validation';
+import { classifyError, type ActionMessages } from '@/server/actions/classify-error';
+import { revalidateAppPath } from '@/server/actions/revalidate';
 import { getDb, type Db } from '@/server/db/connection';
-import { mapDbError } from '@/server/db/error-map';
 import { runInTransaction } from '@/server/db/transaction';
+import { logUnexpected, type UnexpectedContext } from '@/server/logging/logger';
 
-/** handler が投げる。更新・削除の対象がすでに無いことを表し、not_found に変換される。 */
-export class NotFoundError extends Error {
-  constructor(message = '対象のデータが見つかりません') {
-    super(message);
-    this.name = 'NotFoundError';
-  }
-}
-
-type OverridableKind = 'conflict' | 'reference' | 'not_found';
-export type ActionMessages = Partial<Record<OverridableKind, string>>;
-
-export const DEFAULT_MESSAGES: Readonly<Record<OverridableKind, string>> = {
-  conflict: 'すでに登録されています',
-  reference: '関連するデータがあるため操作できません',
-  not_found: 'ほかの利用者が削除した可能性があります',
-};
-
-/** 暫定の固定文言(5.2 で busy/unavailable/unexpected ごとの文言とログ記録に差し替える)。 */
-export const UNEXPECTED_MESSAGE = '処理に失敗しました。時間をおいて再度お試しください。';
+export {
+  BUSY_MESSAGE,
+  DEFAULT_MESSAGES,
+  NotFoundError,
+  UNAVAILABLE_MESSAGE,
+  UNEXPECTED_MESSAGE,
+  type ActionMessages,
+} from '@/server/actions/classify-error';
 
 /** Promise を返す handler を型で弾く(better-sqlite3 は同期 API)。 */
 type SyncResult<T> = T extends PromiseLike<unknown> ? never : T;
@@ -37,10 +28,16 @@ export interface ActionSpec<S extends z.ZodType, T> {
   readonly handler: (input: z.output<S>, tx: Db) => SyncResult<T>;
   /** 業務画面が既定の文言を上書きする。 */
   readonly messages?: ActionMessages | undefined;
+  /** 成功後に再取得を要求するパス(7.12)。失敗時は要求しない。 */
+  readonly revalidate?: readonly string[] | undefined;
 }
 
 export interface ActionDeps {
   readonly getDb: () => Db;
+  /** 既定は pino の logUnexpected。 */
+  readonly logUnexpected?: (context: UnexpectedContext, error: unknown) => void;
+  /** 既定は next/cache の revalidatePath。 */
+  readonly revalidate?: (path: string) => void;
 }
 
 /**
@@ -56,24 +53,32 @@ export function formDataToObject(formData: FormData): Record<string, unknown> {
   return Object.fromEntries(entries);
 }
 
-/** 例外を AppError に分類する。5.2 でここに busy/unavailable の変換とログ記録を足す。 */
-function classifyError(error: unknown, messages: ActionMessages | undefined): AppError {
-  if (error instanceof NotFoundError) {
-    return { kind: 'not_found', message: messages?.not_found ?? DEFAULT_MESSAGES.not_found };
+/** 記録の失敗を結果に影響させない(logUnexpected 自体も握りつぶすが、差し替えに備える)。 */
+function safeLog(
+  log: (context: UnexpectedContext, error: unknown) => void,
+  context: UnexpectedContext,
+  error: unknown,
+): void {
+  try {
+    log(context, error);
+  } catch {
+    // 記録の失敗で利用者への結果を壊さない
   }
-  const { kind } = mapDbError(error);
-  if (kind === 'conflict' || kind === 'reference') {
-    return { kind, message: messages?.[kind] ?? DEFAULT_MESSAGES[kind] };
-  }
-  return { kind: 'unexpected', message: UNEXPECTED_MESSAGE };
 }
 
-/** DB の取得先を差し替えられる実体(テストは一時 DB を注入する)。 */
+/** DB の取得先・ログ・再取得を差し替えられる実体(テストは一時 DB とスパイを注入する)。 */
 export function createAction(deps: ActionDeps) {
+  const log = deps.logUnexpected ?? logUnexpected;
+  const revalidate = deps.revalidate ?? revalidateAppPath;
+
   return function action<S extends z.ZodType, T>(
     spec: ActionSpec<S, T>,
   ): (formData: FormData) => Promise<Result<T>> {
     return (formData) => {
+      const context: UnexpectedContext = {
+        operation: spec.name,
+        requestId: crypto.randomUUID(),
+      };
       try {
         const parsed = spec.schema.safeParse(formDataToObject(formData));
         if (!parsed.success) {
@@ -83,9 +88,19 @@ export function createAction(deps: ActionDeps) {
         }
         const input: z.output<S> = parsed.data;
         const value = runInTransaction<T>(deps.getDb(), (tx) => spec.handler(input, tx));
+        // コミット後の再取得の失敗は保存済みの成功を取り消せないため、結果は成功のまま記録だけ残す
+        for (const path of spec.revalidate ?? []) {
+          try {
+            revalidate(path);
+          } catch (revalidateError: unknown) {
+            safeLog(log, context, revalidateError);
+          }
+        }
         return Promise.resolve(ok(value));
       } catch (error: unknown) {
-        return Promise.resolve(err(classifyError(error, spec.messages)));
+        const classified = classifyError(error, spec.messages);
+        if (classified.shouldLog) safeLog(log, context, error);
+        return Promise.resolve(err(classified.error));
       }
     };
   };
