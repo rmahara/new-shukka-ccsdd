@@ -289,7 +289,7 @@
   - _Depends: 5.2, 6.5, 7.3_
   - _Requirements: 1.2_
 
-- [ ] 8.2 起動スモークテストを自動化する
+- [x] 8.2 起動スモークテストを自動化する
   - 本番ビルドを一時の保存先で起動し、トップページとヘルスチェックが表示されることを確認する
   - 保存先の設定を欠いた起動が失敗し、不足している設定名がエラーに出て、プロセスが終了コード非 0 で終了することを確認する(7.1 で確認した挙動の自動化)
   - 完了の状態: 起動スモークテストが成功する
@@ -338,3 +338,4 @@
 - ヘルスチェック(7.2): `checkHealth(getDb, log)`(`src/server/health.ts`)が `probeDatabase(db)`(`SELECT 1` と `getSchemaVersion`。null は異常)を実行し、200 `{status:'ok',schemaVersion}` か 503 `{status:'unavailable'}`(内部情報なし)を返す。`/api/health` は `Cache-Control: no-store`。**限界**: 接続が開いている間はディスク上のファイルが壊れても 200 のまま(SQLite のページキャッシュ/shm から応答)。ファイルが消えた場合は `getDb()` が開き直して空 DB になりスキーマ版 null で 503。503 は `logUnexpected(operation:'health')` で記録するが、障害中に監視が頻繁に呼ぶとログが増える(運用で課題になれば同一原因を 60 秒に 1 回へ抑制)。route のテストは `tests/health-route.test.ts`(本文の検証は `health.test.ts` が担保)。
 - エラー画面(7.3): Next.js 16.5 の `error.tsx` では再試行は `retry`(再取得して再描画。`reset` は再取得なし)。`src/app/error.tsx` と `global-error.tsx`(自前の `<html lang="ja"><body>`)が共通部品 `src/ui/ErrorScreen.tsx` を使う。画面には固定文言のみ(例外メッセージ・スタック・digest は出さない)。本番の 500 の生 HTML は殻で文言を含まず、ハイドレーション後に出る(JavaScript 無効では出ない)。RSC ペイロードには digest のハッシュが入る(Next.js の仕様)。`not-found.tsx` は要件外で未作成。実起動(Server/Client Component の例外)で内部情報が出ず、その後も `/`・`/api/health` が 200 であることを確認済み。フォーカス移動は未実装(任意)。
 - 網羅率(8.1): `npm run coverage`(`vitest run --coverage`、`@vitest/coverage-v8` 5.1.2 を vitest と同版で完全固定)。対象は `src/domain/**` と `src/server/**`(テストと `src/server/db/seed/data-*.ts` を除外。ui・app・scripts・instrumentation は対象外)。下限は lines/functions/statements/branches 80% を全体と**ファイルごと**(`perFile`)の両方に課し、下回ると終了コード非 0(閾値を上げて確認済み)。`npm run check` には含めない(8.3 で別途実行)。実測 Stmts 98.0% / Branches 95.9% / Funcs 100% / Lines 98.6%。対象外の ui・app の網羅率は 8.3 の最終確認で参考値として確認する。
+- 起動スモーク(8.2): `npm run e2e` は webServer が `node e2e/prepare.mjs`(`test-results/e2e-data` を削除)→ `npm run build` → `next start -p 3120`。`startup.spec.ts` が `/`・`/api/health`(schemaVersion は `migrations/` の最終ファイル名と一致)・スキーマ(別接続の readonly で schema_migrations と業務 9 テーブル)・サンプルデータ 0 件・404 を確認。`failed-startup.spec.ts` は `node node_modules/next/dist/bin/next start -p 3121` を `DATABASE_PATH` なし/`LOG_LEVEL=bogus` で起動し、標準エラーに設定名が出て終了コード非 0 になることを確認(30 秒で SIGKILL)。**失敗起動のテストは webServer が作る `.next` に依存する**(単独実行時は先にビルドが必要)。標準エラーの検査は設定名の文字列のみ(「未設定の設定: DATABASE_PATH」全体まで厳密化するのは任意)。

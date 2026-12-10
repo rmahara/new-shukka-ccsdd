@@ -15,7 +15,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // 本番ビルドを一時の保存先で起動してから E2E テストを実行する
   webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
+    command: `node e2e/prepare.mjs && npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,
