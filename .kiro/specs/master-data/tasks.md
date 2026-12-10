@@ -199,7 +199,7 @@
   - _Requirements: 2.2, 5.2, 10.2_
 
 - [ ] 7. E2E: 実ブラウザでの通し確認
-- [ ] 7.1 ビン→配合の登録から削除までの通しの確認を自動化する
+- [x] 7.1 ビン→配合の登録から削除までの通しの確認を自動化する
   - E2E の DB はシードなしの空の状態から始まる(`prepare` は保存先を削除するだけでシードを入れない)ので、ビンを区分の上限内で新規に登録する。ビンを数件登録 → 配合を登録(反映ボタン → 確認 → 登録)→ 一覧で再表示 → 再度開いて変更なしで登録できる → 配合を削除、までを実ブラウザで通す。画面での検証 → サーバーでの再検証 → 成功後の一覧再取得を通しで確認する
   - 完了条件: E2E がこの流れで成功し、検証エラーが画面に表示されること、保存後に一覧が最新になることを確認できる
   - _Boundary: e2e (master-data)_
@@ -237,3 +237,4 @@
 - 4.3: HG-10(実績使用中の配合の空欄化の拒否)は未使用ビンの保存済み行も対象(要件 9.3 と衝突するときは 9.7 を優先)。拒否は validation で `<binNo>.unitAmount`。未使用ビンの行にエラーが付くと画面(5.3/5.4)は使用中ビンの行しか表示しないため、**行に結びつかない fieldErrors は一般エラーとして必ず表示する**(5.4 の完了条件に含める)。FormData: `mode`+配合ヘッダのキー+`rows`(JSON 文字列。行なしは `'[]'`)。9.8・9.9 は mix_bin_amounts の挿入前トリガーで失敗させるテストで runInTransaction のロールバックを確認(E2E では人為的に起こしにくい)。
 - 5.4: MixEditor の props は `{ rows: MixHeaderRow[]; details: Record<mixNo, MixRowStored[]>; bins: BinRow[]; register; remove; onClose }`。反映なしの登録はクライアントで判定せずサーバーの reflect 拒否に任せ、`reflect`・未使用ビンの `<binNo>.unitAmount` などは表の下に一般エラーとして表示する。反映確認ダイアログ閉鎖後のフォーカス復帰は jsdom で確認できないため 7.2 の実ブラウザ確認に含める(反映ボタンを確認中に無効化しているため body に戻る可能性)。
 - 6.1(6.2/6.3 も同じ形): `src/app/master/<screen>/` に `actions.ts`(`'use server'`。async 関数のみ export、既定の `xActions.register/remove` を呼ぶだけ)、`<Screen>Screen.tsx`(`'use client'`。`onClose` で `router.push('/')`。props は `ComponentProps<typeof Editor>` から onClose を除いた型)、`page.tsx`(Server Component。`export const dynamic = 'force-dynamic'`、h1 と `<main>`、`getDb()` で一覧を読み Row 型へ変換して渡す)、`page.test.tsx`(インメモリ DB + `registerDb`、`await Page()` を描画、next/navigation はモック)。
+- 7.1: E2E の DB は全スペックで共有され、既存の `startup.spec.ts`(「サンプルデータは投入されていない」)が全業務テーブルが空であることを要求する。**7.2/7.3 も自分が作ったデータ(ビン・配合・契約)を `test.afterAll` で必ず削除すること**。7.1 はビン番号 1〜4 と配合 `E2E-MIX1` を使うので別の番号・コードを使う。ファイル名は `startup.spec.ts` より前に実行される名前(例 `master-data-*.spec.ts`)にする。Server Action の呼び出し数は `trackServerActions`(POST かつ `next-action` ヘッダ)で数える(7.1 のヘルパーを参考にする)。既知の軽微な弱点: 7.1 のビン記号・比率の「0 件」アサーションは送信直後の競合の余地がある(最終登録後に `count()===1` を足すと強化できる)。afterAll の URL は 3120 を直書き。
