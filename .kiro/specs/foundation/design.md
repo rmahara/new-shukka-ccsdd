@@ -130,9 +130,9 @@ graph TB
 ├── tsconfig.json                     # strict、paths: @/* → src/*
 ├── next.config.ts                    # serverExternalPackages: better-sqlite3(自動除外でも明示)
 ├── eslint.config.mjs                 # 層の import 制限、any 禁止
-├── vitest.config.ts / playwright.config.ts
+├── vitest.config.mts / vitest.setup.ts / playwright.config.ts   # vitest は node と ui の 2 プロジェクト、網羅率の下限は 80%(`npm run coverage`)
+├── .gitattributes                    # 改行は LF 固定(Prettier の endOfLine と一致)
 ├── .env.example                      # DATABASE_PATH、LOG_DIR、LOG_LEVEL(値はサンプル)
-├── instrumentation.ts                # 起動時: 設定検証 → DB 接続 → マイグレーション
 ├── migrations/
 │   ├── 202612090001_init_masters.sql   # マスタ系・設定のテーブル(STRICT、FK、CHECK)
 │   └── 202612090002_init_shipment.sql  # 出荷系のテーブル(UNIQUE、日付・時刻の CHECK)
@@ -140,29 +140,37 @@ graph TB
 │   ├── db-migrate.ts                 # マイグレーションの手動適用
 │   └── db-seed.ts                    # サンプルデータ投入(明示実行)
 ├── e2e/
-│   └── smoke.spec.ts                 # 起動・ヘルスチェック・トップページ
+│   ├── prepare.mjs                   # 実行前に一時保存先(test-results/e2e-data)を削除
+│   ├── smoke.spec.ts                 # トップページ
+│   ├── startup.spec.ts               # 正常起動: ヘルスチェック・スキーマ・サンプルデータ 0 件・404
+│   └── failed-startup.spec.ts        # 保存先の設定欠落・不正値での起動失敗(設定名と終了コード非 0)
 └── src/
+    ├── instrumentation.ts            # 起動時: server/startup.ts の initializeServer を呼ぶ(失敗時は abortStartup)
     ├── app/                          # layout.tsx, page.tsx(空メニュー枠), error.tsx, global-error.tsx, globals.css
     │   └── api/health/route.ts       # DB 接続とマイグレーション状態
     ├── domain/                       # 純粋ロジック。Node/DB/React に依存しない
     │   ├── result.ts                 # Result<T, AppError> と AppError(判別共用体)
-    │   ├── numeric/                  # decimal.ts(専用 Decimal)、rounding.ts、format.ts、decimal-text.ts
-    │   ├── validation/               # fields.ts(zod 部品)、messages.ts(日本語辞書)、date-time.ts、form.ts
+    │   ├── numeric/                  # decimal.ts(専用 Decimal。丸め roundTo を含む)、format.ts、decimal-text.ts
+    │   ├── validation/               # fields.ts(zod 部品)、messages.ts(日本語辞書)、date-time-fields.ts、to-field-errors.ts、index.ts
     │   ├── code-match.ts             # コード欄とコンボの照合(純粋関数)
     │   └── settings/                 # keys.ts、rules.ts(既定値・値の検証)
     ├── server/
     │   ├── config/env.ts             # 環境変数の検証(zod)、UNC パス拒否
-    │   ├── logging/logger.ts         # pino、redact、logUnexpected
+    │   ├── startup.ts                # initializeServer(設定検証 → 接続 → マイグレーション)、abortStartup
+    │   ├── health.ts                 # checkHealth(200 / 503 と固定本文)
+    │   ├── logging/                  # logger.ts(pino、logUnexpected)、sanitize.ts(キー名ベースのマスク。redact は不採用)
     │   ├── db/
     │   │   ├── connection.ts         # openDatabase、getDb(HMR 対応の単一接続)、PRAGMA
     │   │   ├── migrate.ts            # applyMigrations(チェックサム検証)
     │   │   ├── transaction.ts        # runInTransaction(BEGIN IMMEDIATE)
-    │   │   ├── map-db-error.ts       # SQLite エラー → AppError
+    │   │   ├── error-map.ts           # mapDbError: SQLite エラー → { kind }
+    │   │   ├── health-probe.ts       # probeDatabase(SELECT 1 とスキーマ版)
     │   │   ├── settings-repo.ts      # M_SETTEI 相当の読み書き
-    │   │   └── seed/                 # index.ts(投入・空判定)、data-*.ts(架空データ)
-    │   └── actions/define-action.ts  # Server Action の共通ラッパー
+    │   │   └── seed/                 # index.ts(投入・空判定)、data-*.ts(架空データ。出荷系は data-shipment-batch*.ts で生成)
+    │   └── actions/                  # define-action.ts(共通ラッパー)、classify-error.ts、revalidate.ts
     └── ui/
         ├── Editor.tsx                # 共通の画面構成(一覧・入力欄・新規/登録/削除/閉じる。ActionBar 等は同ファイル内の小部品)。useEditorState.ts と editor-reducer.ts(状態遷移)が同じ階層。公開パスは `@/ui/Editor`
+        ├── ErrorScreen.tsx           # error.tsx / global-error.tsx の共通表示(内部情報なし)
         ├── ConfirmDialog.tsx
         ├── CodeComboField.tsx
         └── FieldError.tsx
