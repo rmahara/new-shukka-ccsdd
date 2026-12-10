@@ -234,7 +234,7 @@
   - _Boundary: ConfirmDialog_
   - _Requirements: 7.5_
 
-- [ ] 6.3 (P) コード欄とコンボの部品を実装する
+- [x] 6.3 (P) コード欄とコンボの部品を実装する
   - コード欄の入力を確定(Enter またはフォーカスの離脱)したときに照合し、見つかればマスタの表記に直して一覧の選択と連動させる
   - コンボを選ぶとコード欄にそのコードを表示する。未登録の入力は欄に残してエラーを示し、空のまま登録しようとした場合もエラーを示す
   - 完了の状態: 入力の確定でマスタの表記に直ること、コンボ選択でコード欄に反映されること、未登録の入力が残ってエラーが出ること、空でのエラーが出ることを確認するコンポーネントテストが成功する
@@ -330,3 +330,4 @@
 - defineAction 失敗時(5.2): busy は記録せず固定文言、unavailable/unexpected は `logUnexpected`(リクエスト ID と操作名付き。ID は利用者向け文言に含めない)。`getDb()` の失敗は unexpected のまま(設定不備は運用側の問題。unavailable にしたければ分類を足す)。再取得(`revalidate`)は成功後のみ・全パスに実行し、失敗しても結果は ok のまま `logUnexpected` に記録。実体は `revalidate.ts`(`ActionDeps.revalidate` で注入)。エラー分類は `classify-error.ts`。pino の `serverExternalPackages` は一時ルートでのビルド確認のみ(追加不要と判断)。**`next start` での実起動確認は 7.1 で行う**。`SQLITE_READONLY`/`NOTADB`/`CORRUPT` は unexpected のまま。
 - UI(6.1): 部品は設計の配置どおり PascalCase(`src/ui/FieldError.tsx`)。`vitest.setup.ts`(ui プロジェクトのみ)に `afterEach(cleanup)` を一括で入れたので、コンポーネントテストで個別の cleanup は不要。`role="alert"` は一括表示だと複数が連続して読み上げられるため、6.5 の画面統合で必要なら `aria-live` のまとめ領域へ切り替える。`name` は空白を含まない識別子が前提。エラー色は `#b00020` を CSS 直書き(将来 `--color-error` に昇格してよい)。
 - UI(6.2): `ConfirmDialog` は `open` プロップが唯一の真実(回答時に自分では閉じない)。使う側(6.4/6.5)は `{cond && <ConfirmDialog open />}` ではなく `open` で切り替えること(unmount だとフォーカスが元のボタンに戻らない)。実ブラウザ限定の未検証事項(フォーカス復帰・Tab のトラップ・Chrome で Esc を連続して押すと 2 回目の `cancel` が cancelable にならず dialog だけ閉じて `open` が true のまま食い違う件)は 6.5 の画面統合か E2E で確認し、必要なら `onClose` で `open` と同期する。ボタン文言の変更が必要になったら `yesLabel`/`noLabel` を足す。
+- UI(6.3): `CodeComboField` の公開 API は `CodeComboField` と `validateCodeField`(`checkCodeSelection` に委譲。`fieldErrors` のキーはラベル)。照合規則は domain の `matchCode` のみ(大文字小文字・空白無視、完全一致優先。ゼロ埋め・前方一致はない)。未登録の確定では入力を残してエラーを示し、`value` が空でなければ `onChange('')` を呼ぶ。空の Enter はエラー、blur のみでは出さない(空の登録検査は 6.5 が `validateCodeField` で行う)。**6.4/6.5 への申し送り**: 親が `value` を直近に確定した値と同じ値へ戻しても部品は検知しない(例: 未登録入力 zzz を blur した後に「新規」で `''` へ戻す)。エディタの初期化・行の選択は、`key` を変えて再マウントすること。
