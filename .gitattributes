@@ -1,0 +1,5 @@
+# 改行は常に LF(Prettier の endOfLine: lf と一致させる。Windows の autocrlf でも format:check が通る)
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.pdf binary
