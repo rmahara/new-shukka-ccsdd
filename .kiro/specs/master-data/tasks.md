@@ -170,7 +170,7 @@
   - _Depends: 4.1, 5.1_
   - _Requirements: 1.6, 2.4, 11.1_
 
-- [ ] 6.2 (P) ビン画面と Server Action の入口をつなぐ
+- [x] 6.2 (P) ビン画面と Server Action の入口をつなぐ
   - ビン画面(`/master/bins`)で一覧を読み取り、ビンの編集コンポーネントへ渡す。入口は薄い `'use server'` にする
   - 完了条件: ビルドと層規則の lint が通り、画面が一覧を描画することを自動で確認できる
   - _Boundary: app (master/bins)_
