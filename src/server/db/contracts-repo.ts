@@ -14,6 +14,7 @@ interface ContractDbRow {
 const SELECT_COLUMNS = 'contract_code, contractor_name, site_name, site_address, phone, remarks';
 const SELECT_ALL_SQL = `SELECT ${SELECT_COLUMNS} FROM contracts ORDER BY contract_code`;
 const SELECT_ONE_SQL = `SELECT ${SELECT_COLUMNS} FROM contracts WHERE contract_code = ?`;
+const SELECT_ONE_NOCASE_SQL = `SELECT ${SELECT_COLUMNS} FROM contracts WHERE contract_code = ? COLLATE NOCASE`;
 const INSERT_SQL =
   'INSERT INTO contracts (contract_code, contractor_name, site_name, site_address, phone, remarks) ' +
   'VALUES (?, ?, ?, ?, ?, ?)';
@@ -50,6 +51,15 @@ export function listContractOptions(db: Db): readonly { code: string; label: str
 /** 契約を 1 件返す。なければ undefined。 */
 export function findContract(db: Db, code: string): ContractRow | undefined {
   const row = db.prepare(SELECT_ONE_SQL).get(code) as ContractDbRow | undefined;
+  return row === undefined ? undefined : toContractRow(row);
+}
+
+/**
+ * 大文字小文字を区別せずに契約を 1 件返す(契約コードは区別しない。現行の確認結果)。
+ * 新規登録の重複判定に使う。なければ undefined。
+ */
+export function findContractIgnoreCase(db: Db, code: string): ContractRow | undefined {
+  const row = db.prepare(SELECT_ONE_NOCASE_SQL).get(code) as ContractDbRow | undefined;
   return row === undefined ? undefined : toContractRow(row);
 }
 

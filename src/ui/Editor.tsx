@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import type { FieldErrors } from '@/domain/result';
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './Editor.module.css';
@@ -117,17 +125,20 @@ interface ActionBarProps {
   readonly onClose: () => void;
 }
 
+/** 操作ボタンを見分ける印。確認の後にフォーカスを戻す先の特定に使う。 */
+const ACTION_ATTRIBUTE = 'data-editor-action';
+
 function ActionBar({ isSubmitting, isNew, onNew, onRegister, onDelete, onClose }: ActionBarProps) {
   const busy = isSubmitting;
   return (
     <div className={styles.actions}>
-      <button type="button" disabled={busy} onClick={onNew}>
+      <button type="button" disabled={busy} onClick={onNew} data-editor-action="new">
         新規
       </button>
-      <button type="button" disabled={busy} onClick={onRegister}>
+      <button type="button" disabled={busy} onClick={onRegister} data-editor-action="register">
         登録
       </button>
-      <button type="button" disabled={busy || isNew} onClick={onDelete}>
+      <button type="button" disabled={busy || isNew} onClick={onDelete} data-editor-action="delete">
         削除
       </button>
       <button type="button" disabled={busy} onClick={onClose}>
@@ -135,6 +146,32 @@ function ActionBar({ isSubmitting, isNew, onNew, onRegister, onDelete, onClose }
       </button>
     </div>
   );
+}
+
+/**
+ * 確認ダイアログを閉じ、保存が終わったあとに、確認を開いたボタンへフォーカスを戻す。
+ * 保存中はボタンが無効になるため、ダイアログ標準のフォーカス復帰では戻れない(body に落ちる)。
+ * 戻り先のボタンが無効のとき(削除の成功後など)は「新規」へ移す。
+ */
+function useRestoreFocusAfterConfirm(
+  containerRef: RefObject<HTMLElement | null>,
+  pendingConfirm: 'register' | 'delete' | null,
+  isSubmitting: boolean,
+): void {
+  const trigger = useRef<'register' | 'delete' | null>(null);
+  useEffect(() => {
+    if (pendingConfirm !== null) {
+      trigger.current = pendingConfirm;
+      return;
+    }
+    if (isSubmitting || trigger.current === null) return;
+    const action = trigger.current;
+    trigger.current = null;
+    const find = (name: string) =>
+      containerRef.current?.querySelector<HTMLButtonElement>(`[${ACTION_ATTRIBUTE}="${name}"]`);
+    const target = find(action);
+    (target && !target.disabled ? target : find('new'))?.focus();
+  }, [containerRef, pendingConfirm, isSubmitting]);
 }
 
 /**
@@ -160,6 +197,8 @@ export function Editor<K, V>(props: EditorProps<K, V>) {
   }, [newEntry]);
 
   const { pendingConfirm } = state;
+  const editorRef = useRef<HTMLDivElement>(null);
+  useRestoreFocusAfterConfirm(editorRef, pendingConfirm, state.isSubmitting);
   const confirmMessage =
     pendingConfirm === 'register'
       ? (confirmMessages?.register ?? DEFAULT_REGISTER_CONFIRM)
@@ -168,7 +207,7 @@ export function Editor<K, V>(props: EditorProps<K, V>) {
         : '';
 
   return (
-    <div className={styles.editor}>
+    <div ref={editorRef} className={styles.editor}>
       <section className={styles.list} aria-label="一覧">
         <RowList
           rows={rows}

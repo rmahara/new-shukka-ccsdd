@@ -134,6 +134,18 @@ describe('契約の登録と削除の処理', () => {
       expect(revalidateSpy).not.toHaveBeenCalled();
     });
 
+    it('大文字小文字だけが違う契約コードの新規登録も重複として拒否する', async () => {
+      await actions.register(form(validEntries()));
+      revalidateSpy.mockClear();
+      const result = await actions.register(form(validEntries({ contractCode: 'c001' })));
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'conflict', message: masterMessages.contractDuplicate },
+      });
+      expect(listContracts(db)).toHaveLength(1);
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    });
+
     it('更新は既存の契約を書き換える(1.6)', async () => {
       await actions.register(form(validEntries()));
       const result = await actions.register(

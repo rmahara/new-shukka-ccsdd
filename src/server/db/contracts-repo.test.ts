@@ -7,6 +7,7 @@ import {
   countContractUsage,
   deleteContract,
   findContract,
+  findContractIgnoreCase,
   insertContract,
   listContractOptions,
   listContracts,
@@ -68,6 +69,12 @@ describe('契約のリポジトリ', () => {
     insertContract(db, sparseRow);
     expect(findContract(db, 'K001')).toEqual(fullRow);
     expect(findContract(db, 'K002')).toEqual(sparseRow);
+  });
+
+  it('大文字小文字を無視した検索は、登録済みの表記の行を返す', () => {
+    insertContract(db, fullRow);
+    expect(findContractIgnoreCase(db, 'k001')).toEqual(fullRow);
+    expect(findContractIgnoreCase(db, 'NONE')).toBeUndefined();
   });
 
   it('存在しない契約コードの取得は undefined', () => {

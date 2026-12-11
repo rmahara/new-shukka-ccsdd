@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -85,6 +85,42 @@ function setup(overrides: Partial<EditorProps<string, Row>> = {}) {
 const button = (name: string) => screen.getByRole('button', { name });
 const field = (name: string) => screen.getByRole('textbox', { name });
 const rowOf = (text: string) => screen.getByRole('row', { name: new RegExp(text) });
+
+describe('Editor のフォーカス', () => {
+  test('登録の確認に「はい」と答えて保存が終わると、「登録」ボタンにフォーカスが戻る', async () => {
+    const { user, onRegister } = setup();
+    await user.click(rowOf('東京'));
+    await user.click(button('登録'));
+
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'はい' }));
+
+    await waitFor(() => expect(onRegister).toHaveBeenCalled());
+    await waitFor(() => expect(button('登録')).toHaveFocus());
+  });
+
+  test('削除の確認に「いいえ」と答えると、「削除」ボタンにフォーカスが戻る', async () => {
+    const { user } = setup();
+    await user.click(rowOf('東京'));
+    await user.click(button('削除'));
+
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'いいえ' }),
+    );
+
+    await waitFor(() => expect(button('削除')).toHaveFocus());
+  });
+
+  test('削除に成功すると「削除」は使えなくなるので、「新規」ボタンにフォーカスが移る', async () => {
+    const { user, onDelete } = setup();
+    await user.click(rowOf('東京'));
+    await user.click(button('削除'));
+
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'はい' }));
+
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+    await waitFor(() => expect(button('新規')).toHaveFocus());
+  });
+});
 
 describe('Editor', () => {
   test('行の選択で入力欄に反映され、更新の状態でキー項目は読み取り専用になる(7.2, 7.4)', async () => {

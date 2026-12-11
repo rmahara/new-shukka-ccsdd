@@ -12,7 +12,7 @@ import { getDb } from '@/server/db/connection';
 import {
   countContractUsage,
   deleteContract,
-  findContract,
+  findContractIgnoreCase,
   insertContract,
   updateContract,
 } from '@/server/db/contracts-repo';
@@ -42,7 +42,7 @@ export function createContractActions(deps: ActionDeps) {
     handler: (input, tx): ContractRow => {
       const row = toContractRow(input);
       if (input.mode === 'new') {
-        if (findContract(tx, row.contractCode) !== undefined) {
+        if (findContractIgnoreCase(tx, row.contractCode) !== undefined) {
           throw new ActionFailure({ kind: 'conflict', message: masterMessages.contractDuplicate });
         }
         insertContract(tx, row);

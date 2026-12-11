@@ -88,4 +88,10 @@ describe('配合の文言', () => {
     expect(text).toContain('セメント');
     expect(text).toContain('帳票');
   });
+
+  it('実績で使われている配合の空欄化の拒否に、ビンを使用に戻す案内が入る', () => {
+    expect(m.mixBlankBlocked('セメント')).toContain(
+      'ビンを「使用する」に戻してから登録してください',
+    );
+  });
 });
