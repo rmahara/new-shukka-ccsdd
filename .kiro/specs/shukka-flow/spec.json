@@ -1,0 +1,22 @@
+{
+  "feature_name": "shukka-flow",
+  "created_at": "2026-12-11T02:26:34Z",
+  "updated_at": "2026-12-11T02:47:30Z",
+  "language": "ja",
+  "phase": "design-generated",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true
+    },
+    "design": {
+      "generated": true,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "ready_for_implementation": false
+}
