@@ -126,7 +126,7 @@
   - _Depends: 1.1, 1.3_
   - _Requirements: 1.1, 1.2, 3.1, 3.3, 4.1, 4.2, 4.3, 4.4_
 
-- [ ] 3.2 (P) 判定基準と差の桁を保存する
+- [x] 3.2 (P) 判定基準と差の桁を保存する
   - 判定基準 6 区分と差の桁を検証し、すべて正しいときだけ、7 件の設定値を同じトランザクションで保存して成功を返す。誤りがあれば何も保存せず、項目ごとの誤りを返す
   - 出荷日・出荷No の範囲と「基準を印字する」は保存しない。想定外の失敗は既存の共通の分類と文言に従う
   - 完了条件: 正しい入力で 7 件が保存され既存の読み出し関数が値を返すこと、誤りが 1 つでもあれば 1 件も保存されないこと、保存対象が 7 件に限られることを、一時 DB のテストで確認できる
@@ -245,3 +245,4 @@
 - 2.9: `print-rows.ts` は `buildPrintBlocks(result, options)`(2.10 は `PrintTable.blocks` にそのまま使う)と、平らにした `buildPrintRows`。`cells` の添字は `TicketResult.columns`(使われている列)の並びと同じで、2.10 の `PrintTable.columns` も同じ並びにする。書式化は `print-format.ts`。単位: kg/m3 は c d e f h i m 〔A〕〔B〕 q〜w、kg は j k n p、% は g のみ(値に `%` は付けない)、差・基準・合否は空。行の題 18 件は `print-rows.ts` に直書き(03 §3-6 と一致を確認済み)。d は指示値、なければ配合計画値を計量桁で出す。6.1 の突き合わせでは d 行も比べること
 - 2.10: `buildPrintTable(outcome, {showKijun})` は calculated の伝票だけを受ける(`CalculatedOutcome`)。計算できなかった伝票は 3.3 が `table: null` にして理由を見出しで出す。出荷日付は `yyyy/MM/dd`(03 §4-2)。警告は `PrintTable.warnings`(`TicketWarning[]`)のままで、文言は `warningLines(table)` で作る(4.1・4.3・report-pdf はこれを使う)
 - 3.1: `tanniryo-repo.ts` は `readShipDateBounds(db)`(`{min,max} | null`)と `loadTanniryoInputs(db, from, to)`(5 つの SELECT を各 1 回、読み取りトランザクション内)。名前は design に合わせた(`findShipDateBounds` ではない)。`mixNo` は `shipment_tickets.mix_no` が NULL/空白のときだけ null(FK があるため、存在しない配合を指すことは通常ない)。DecimalText は repo 内の `toDecimalOrNull` で無検証に型を付ける(数値として読めない保存値は例外にせず、計算側が例外を投げて 3.3 が伝票単位で捕まえる)
+- 3.2: `src/server/tanniryo/condition-actions.ts` の `conditionActions.saveJudgeSettings`(`createConditionActions`)。成功値は `{ saved: true }`(5.1 は通知に `tanniryoMessages.saved` を出す)、失敗は `{kind:'validation', fieldErrors}`。`'use server'` は 5.1 の `app/report/tanniryo/actions.ts` に付け、`conditionActions.saveJudgeSettings` を呼ぶ薄い async 関数にする(`bin-actions.ts` の流儀)。`revalidate` は指定していない(結果ページは GET で再取得)。途中失敗の巻き戻しは `defineAction` の BEGIN IMMEDIATE に任せている(手動確認済み)
