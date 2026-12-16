@@ -253,7 +253,7 @@
   - _Depends: 6.4_
   - _Requirements: 1.4, 1.10, 4.12, 7.9_
 
-- [ ] 7.4 チェック・網羅率・ビルド・E2E をすべて通す
+- [x] 7.4 チェック・網羅率・ビルド・E2E をすべて通す
   - 型・lint・書式・全テスト、ファイル別の網羅率のしきい値、本番ビルド、E2E をすべて実行し、結果を実装メモに記録する
   - 完了条件: `npm run check`、`npm run coverage`、`npm run build`、`npm run e2e` がすべて終了コード 0 で終わる
   - 検証だけのタスクなので、`_Requirements:_` は付けない(全要件の確認は /kiro-validate-impl で行う)
@@ -289,3 +289,4 @@
 - 6.4: トップのメニュー「出荷」に出荷予定・出荷実績・動荷重の 3 リンクを追加(帳票は準備中のまま)。小さい変更のため親が直接実装し、RED→GREEN と check・coverage の終了コード 0 を確認した(独立レビューなし)。
 - 7.1: `e2e/shukka-flow-main.spec.ts`(固定日 2026-01-15、契約 FLOWC1/2、配合 FLOWMIX1/2、ビン 1・2。afterAll で バッチ→伝票→予定→マスタ の順に画面から削除)。**E2E で実害のある不具合を発見・修正: Server Component のページが `use client` ファイル(BatchEditor.tsx)から定数 `NEW_BATCH_BINS_KEY` を import すると値にならず、新規バッチの明細表が空になっていた。定数を `src/ui/shukka/batch-bins-key.ts` に移した。vitest は Server/Client の境界を通らないので検出できない(7.2 以降も、ページが client ファイルから値を import していないかに注意)。**同一契約・同一日の 2 件目の予定は新しい出荷No ではなく次の枝番(001-02)になる。`npm run e2e` 27 件 exit 0、`npm run check` exit 0。(親が確認するインラインレビューで承認)
 - 7.2/7.3: `e2e/shukka-flow-guards.spec.ts`(8 件)、`shukka-flow-concurrent.spec.ts`(4 件、2 つのブラウザで同時に「はい」を押す)、共通ヘルパー `e2e/shukka-helpers.ts`。`npm run e2e` 39 件 exit 0、`--repeat-each=3` で 36 件が安定して通った。同時登録の安定性は SQLite の BEGIN IMMEDIATE と busy timeout による直列化に依存する。7.1 の spec には同じヘルパーの複製が残っている(後で整理してよい)。同時のバッチ登録(7.9)は対象外。(親が確認するインラインレビューで承認)
+- 7.4: 2026-12-16 に `npm run check`・`npm run coverage`・`npm run build`・`npm run e2e`(39 件)がすべて終了コード 0。運用メモ: サーバーは `TZ=Asia/Tokyo` で動かすこと(「今日」の判定がサーバーの時刻に依存するため)。
