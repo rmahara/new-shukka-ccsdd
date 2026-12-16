@@ -11,7 +11,7 @@ import {
   nextBatchNumbers,
 } from '@/server/db/batches-repo';
 import { latestTicketDate, listTicketsOfDate } from '@/server/db/tickets-repo';
-import { NEW_BATCH_BINS_KEY } from '@/ui/shukka/BatchEditor';
+import { NEW_BATCH_BINS_KEY } from '@/ui/shukka/batch-bins-key';
 import { BatchesScreen } from './BatchesScreen';
 import { registerBatch, removeBatch } from './actions';
 

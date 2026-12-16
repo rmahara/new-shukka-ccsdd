@@ -26,11 +26,11 @@ import { messages, toFieldErrors } from '@/domain/validation';
 import { Editor, type EditorColumn, type EditorFieldsContext } from '../Editor';
 import { FieldError, fieldErrorProps } from '../FieldError';
 import { BatchDetailsTable, initialDetailValues } from './BatchDetailsTable';
+import { NEW_BATCH_BINS_KEY } from './batch-bins-key';
 import styles from './BatchEditor.module.css';
 import { ShukkaDateField } from './ShukkaDateField';
 
-/** `binsByBatch` で、まだ登録していない(新規の)バッチに表示するビンを入れるキー。 */
-export const NEW_BATCH_BINS_KEY = 'new';
+export { NEW_BATCH_BINS_KEY };
 
 export interface BatchEditorProps {
   readonly rows: readonly BatchRow[];
