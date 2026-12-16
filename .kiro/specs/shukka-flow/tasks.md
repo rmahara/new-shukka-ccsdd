@@ -99,7 +99,7 @@
   - _Depends: 1.2, 1.3, 1.5, 2.3, 2.4_
   - _Requirements: 7.2, 8.1, 9.6, 10.3_
 
-- [ ] 3.4 バッチの置き換え保存と削除を作る
+- [x] 3.4 バッチの置き換え保存と削除を作る
   - バッチの置き換え保存(そのバッチの行を削除し、入力のあるビンの行を、全行に同じヘッダの値で挿入。全体を成功か全体を取り消しのどちらかにする)と、バッチの削除(全ビンの行)を用意する
   - 完了条件: 置き換えでビンの行が増減してもヘッダの値が全行同じであること、入力が空になったビンの行が消えること、途中で失敗すると保存前のままであること、削除で全ビンの行が消えることを、一時 DB のテストで確認できる
   - _Boundary: server/db (batches-repo writes)_
@@ -271,3 +271,4 @@
 - 3.1: `plans-repo.ts`(`PlanFields`/`PlanEditableFields` を repo で定義)。siteName は `contracts.site_name`、callName は `mixes.nominal_name`(LEFT JOIN、無ければ null)。`shipment_plans` の契約・配合・数量・開始時刻は DB 上 nullable で、repo は NULL を空文字に直して返す。`deletePlan` は repo 内でトランザクションを張らない: **4.2 は必ず `runInTransaction` の中で呼び、伝票ありの FK 拒否時に指示配合値の削除が残らない(ロールバックされる)ことをテストで確認すること。**
 - 3.2: `tickets-repo.ts` の関数名: `findPlanSource(db, planKey): {contractCode, mixNo} | "none"`(4.3 が保存の中で最初に呼ぶ)、`findTicket(db, ticketKey): TicketKey | "none"`(4.4 が使う)、`NONE`、`insertTicketFromPlan`(予定が無いと素の Error を投げるので、必ず `findPlanSource` の後に同じトランザクションで呼ぶ)、`nextTicketNumbers`(`byPlan` は Map。その日の全予定を含み、伝票が無い予定は 1)、`nextTicketSeqOfPlan`、`nextDailyTicketSeq`、`countBatchesOfTicket`(DISTINCT batch_no)、`deleteTicket`(トランザクションなし)。`TicketRow.dailyTicketSeq` は DB の NULL を 0 で返す(6.x で 0 を空欄表示にするか判断)。
 - 3.3: `batches-repo.ts`(読み取りのみ。3.4 が書き込みを同じファイルに追記)。関数: `listBatchesOfDate`、`loadBatchDetailsOfDate`(Map: batchKeyToString → BatchDetailStored[])、`listDetailBins`(使用中 + そのバッチの登録済み。ラベルは `ビン{n} {材料名 ?? 記号}`)、`nextBatchNumbers`(`{byTicket: Map(ticketKeyToString→次のバッチ数), dailySeq}`)、`findDailySeqOwner`(自分を除く。NULL は一致しない)、`batchExists`。`BatchRow.dailyBatchSeq` は DB の NULL を 0 で返す(6.x で空欄表示にするか判断)。6.3 が Map を単純なオブジェクトに直す。ファイル別網羅率は 3.4 の後に判定。
+- 3.4: `batches-repo.ts` に `replaceBatch(db, key, header: BatchHeaderValues, rows: readonly ValidBatchDetail[]): void`(内部で `db.transaction` を使い、アクションの BEGIN IMMEDIATE の中ではセーブポイントになる。失敗は再 throw)と `deleteBatch(db, key): number`(0 なら 4.5 が not_found にする)を追加。`BatchHeaderValues` = `{dailyBatchSeq:number; weighTime:string|null; batchVolume:DecimalText|null}`。全ビン空欄の拒否は呼び出し側(4.4)の検査で行う(repo は 0 行でも置き換える)。

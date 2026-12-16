@@ -1,5 +1,10 @@
 import type { MaterialKind } from '@/domain/master/material-kind';
-import type { BatchDetailBin, BatchDetailStored } from '@/domain/shukka/batch-details';
+import type { DecimalText } from '@/domain/numeric/decimal';
+import type {
+  BatchDetailBin,
+  BatchDetailStored,
+  ValidBatchDetail,
+} from '@/domain/shukka/batch-details';
 import type { BatchRow } from '@/domain/shukka/batch';
 import { batchKeyToString, ticketKeyToString, type BatchKey } from '@/domain/shukka/keys';
 import { nextSequence } from '@/domain/shukka/numbering';
@@ -86,6 +91,14 @@ const SELECT_SEQ_OWNERS_SQL =
   'SELECT DISTINCT ship_date, ship_no, branch_no, ticket_seq, batch_no FROM batch_records ' +
   'WHERE ship_date = ? AND daily_batch_seq = ? ' +
   'ORDER BY ship_no, branch_no, ticket_seq, batch_no';
+const DELETE_BATCH_SQL =
+  'DELETE FROM batch_records ' +
+  'WHERE ship_date = ? AND ship_no = ? AND branch_no = ? AND ticket_seq = ? AND batch_no = ?';
+const INSERT_BATCH_ROW_SQL =
+  'INSERT INTO batch_records ' +
+  '(ship_date, ship_no, branch_no, ticket_seq, batch_no, bin_no, daily_batch_seq, ' +
+  'weigh_time, batch_volume, set_value, measured_value, surface_water_rate) ' +
+  'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 const BATCH_EXISTS_SQL =
   'SELECT 1 AS found FROM batch_records ' +
   'WHERE ship_date = ? AND ship_no = ? AND branch_no = ? AND ticket_seq = ? AND batch_no = ? LIMIT 1';
@@ -210,4 +223,58 @@ export function batchExists(db: Db, key: BatchKey): boolean {
       .prepare(BATCH_EXISTS_SQL)
       .get(key.shipDate, key.shipNo, key.branchNo, key.ticketSeq, key.batchNo) !== undefined
   );
+}
+
+/** バッチ単位のヘッダの値。保存時は、そのバッチの全ビンの行に同じ値を入れる(7.10)。 */
+export interface BatchHeaderValues {
+  readonly dailyBatchSeq: number;
+  readonly weighTime: string | null;
+  readonly batchVolume: DecimalText | null;
+}
+
+/**
+ * バッチを置き換えて保存する。そのバッチの行をすべて消し、入力のあるビン(rows)の行だけを、
+ * 全行に同じヘッダの値で入れる。設定値・計量値・表面水率は渡された文字列のまま保存する。
+ * 途中で失敗したら全体を取り消す(呼び出し側のトランザクションの中ならセーブポイントで、外なら単独で)。
+ */
+export function replaceBatch(
+  db: Db,
+  key: BatchKey,
+  header: BatchHeaderValues,
+  rows: readonly ValidBatchDetail[],
+): void {
+  const run = db.transaction(() => {
+    db.prepare(DELETE_BATCH_SQL).run(
+      key.shipDate,
+      key.shipNo,
+      key.branchNo,
+      key.ticketSeq,
+      key.batchNo,
+    );
+    const insert = db.prepare(INSERT_BATCH_ROW_SQL);
+    for (const row of rows) {
+      insert.run(
+        key.shipDate,
+        key.shipNo,
+        key.branchNo,
+        key.ticketSeq,
+        key.batchNo,
+        row.binNo,
+        header.dailyBatchSeq,
+        header.weighTime,
+        header.batchVolume,
+        row.setValue,
+        row.measuredValue,
+        row.surfaceWaterRate,
+      );
+    }
+  });
+  run();
+}
+
+/** バッチの全ビンの行を削除し、消した行数を返す(0 なら対象のバッチが無かった。9.2)。 */
+export function deleteBatch(db: Db, key: BatchKey): number {
+  return db
+    .prepare(DELETE_BATCH_SQL)
+    .run(key.shipDate, key.shipNo, key.branchNo, key.ticketSeq, key.batchNo).changes;
 }

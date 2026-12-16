@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   batchExists,
+  deleteBatch,
   findDailySeqOwner,
   listBatchesOfDate,
   listDetailBins,
   loadBatchDetailsOfDate,
   nextBatchNumbers,
+  replaceBatch,
+  type BatchHeaderValues,
 } from '@/server/db/batches-repo';
+import type { ValidBatchDetail } from '@/domain/shukka/batch-details';
+import type { DecimalText } from '@/domain/numeric/decimal';
 import {
   openTempDb,
   seedBatchRow,
@@ -249,5 +254,157 @@ describe('batchExists', () => {
     expect(batchExists(temp.db, batchKeyOf(ticket, 2))).toBe(true);
     expect(batchExists(temp.db, batchKeyOf(ticket, 1))).toBe(false);
     expect(batchExists(temp.db, { ...batchKeyOf(ticket, 2), shipNo: 9 })).toBe(false);
+  });
+});
+
+const dec = (value: string): DecimalText => value as DecimalText;
+const detail = (
+  binNo: number,
+  setValue: string,
+  measuredValue: string,
+  surfaceWaterRate: string | null = null,
+): ValidBatchDetail => ({
+  binNo,
+  setValue: dec(setValue),
+  measuredValue: dec(measuredValue),
+  surfaceWaterRate: surfaceWaterRate === null ? null : dec(surfaceWaterRate),
+});
+
+const HEADER: BatchHeaderValues = {
+  dailyBatchSeq: 7,
+  weighTime: '10:15',
+  batchVolume: dec('1.50'),
+};
+
+const rawRows = (key: ReturnType<typeof batchKeyOf>) =>
+  temp.db
+    .prepare(
+      `SELECT bin_no, daily_batch_seq, weigh_time, batch_volume, set_value, measured_value, surface_water_rate
+       FROM batch_records
+       WHERE ship_date = ? AND ship_no = ? AND branch_no = ? AND ticket_seq = ? AND batch_no = ?
+       ORDER BY bin_no`,
+    )
+    .all(key.shipDate, key.shipNo, key.branchNo, key.ticketSeq, key.batchNo);
+
+describe('replaceBatch', () => {
+  it('inserts one row per detail with the same header values and the given strings', () => {
+    const key = batchKeyOf(seedTicketOf(DATE, 1), 1);
+
+    replaceBatch(temp.db, key, HEADER, [detail(1, '100.0', '99.5'), detail(2, '50', '49', '3.2')]);
+
+    expect(rawRows(key)).toEqual([
+      {
+        bin_no: 1,
+        daily_batch_seq: 7,
+        weigh_time: '10:15',
+        batch_volume: '1.50',
+        set_value: '100.0',
+        measured_value: '99.5',
+        surface_water_rate: null,
+      },
+      {
+        bin_no: 2,
+        daily_batch_seq: 7,
+        weigh_time: '10:15',
+        batch_volume: '1.50',
+        set_value: '50',
+        measured_value: '49',
+        surface_water_rate: '3.2',
+      },
+    ]);
+  });
+
+  it('stores NULL header values as NULL', () => {
+    const key = batchKeyOf(seedTicketOf(DATE, 1), 1);
+
+    replaceBatch(temp.db, key, { dailyBatchSeq: 1, weighTime: null, batchVolume: null }, [
+      detail(1, '1', '1'),
+    ]);
+
+    expect(rawRows(key)).toMatchObject([{ weigh_time: null, batch_volume: null }]);
+  });
+
+  it('keeps the header identical on all rows when bin rows are added and removed', () => {
+    const key = batchKeyOf(seedTicketOf(DATE, 1), 1);
+    seedBatchRow(temp.db, { ...key, binNo: 1, dailyBatchSeq: 3, weighTime: '08:00' });
+    seedBatchRow(temp.db, { ...key, binNo: 2, dailyBatchSeq: 3, weighTime: '08:00' });
+
+    const next: BatchHeaderValues = {
+      dailyBatchSeq: 9,
+      weighTime: '11:00',
+      batchVolume: dec('2.00'),
+    };
+    replaceBatch(temp.db, key, next, [detail(2, '5', '5'), detail(3, '6', '6')]);
+
+    const rows = rawRows(key) as { bin_no: number; daily_batch_seq: number; weigh_time: string }[];
+    expect(rows.map((r) => r.bin_no)).toEqual([2, 3]);
+    expect(new Set(rows.map((r) => `${r.daily_batch_seq}|${r.weigh_time}`))).toEqual(
+      new Set(['9|11:00']),
+    );
+  });
+
+  it('removes the row of a bin whose input became empty', () => {
+    const key = batchKeyOf(seedTicketOf(DATE, 1), 1);
+    replaceBatch(temp.db, key, HEADER, [detail(1, '1', '1'), detail(2, '2', '2')]);
+
+    replaceBatch(temp.db, key, HEADER, [detail(1, '1', '1')]);
+
+    expect((rawRows(key) as { bin_no: number }[]).map((r) => r.bin_no)).toEqual([1]);
+  });
+
+  it('does not touch other batches', () => {
+    const ticket = seedTicketOf(DATE, 1);
+    seedBatchRow(temp.db, { ...ticket, batchNo: 2, binNo: 1, setValue: '77' });
+
+    replaceBatch(temp.db, batchKeyOf(ticket, 1), HEADER, [detail(1, '1', '1')]);
+
+    expect(rawRows(batchKeyOf(ticket, 2))).toMatchObject([{ set_value: '77' }]);
+  });
+
+  it('leaves the previous rows untouched when a later row fails (unknown bin)', () => {
+    const key = batchKeyOf(seedTicketOf(DATE, 1), 1);
+    replaceBatch(temp.db, key, HEADER, [detail(1, '1', '1'), detail(2, '2', '2')]);
+    const before = rawRows(key);
+
+    expect(() =>
+      replaceBatch(temp.db, key, { ...HEADER, dailyBatchSeq: 8 }, [
+        detail(1, '9', '9'),
+        detail(99, '9', '9'),
+      ]),
+    ).toThrow();
+
+    expect(rawRows(key)).toEqual(before);
+  });
+
+  it('rolls back only its own work when called inside a caller transaction', () => {
+    const ticket = seedTicketOf(DATE, 1);
+    const key = batchKeyOf(ticket, 1);
+    const outer = temp.db.transaction(() => {
+      replaceBatch(temp.db, batchKeyOf(ticket, 2), HEADER, [detail(1, '5', '5')]);
+      expect(() => replaceBatch(temp.db, key, HEADER, [detail(99, '1', '1')])).toThrow();
+    });
+
+    outer();
+
+    expect(rawRows(batchKeyOf(ticket, 2))).toHaveLength(1);
+    expect(rawRows(key)).toEqual([]);
+  });
+});
+
+describe('deleteBatch', () => {
+  it('deletes every bin row of the batch and returns the count', () => {
+    const ticket = seedTicketOf(DATE, 1);
+    seedBatchRow(temp.db, { ...ticket, batchNo: 1, binNo: 1 });
+    seedBatchRow(temp.db, { ...ticket, batchNo: 1, binNo: 2 });
+    seedBatchRow(temp.db, { ...ticket, batchNo: 2, binNo: 1 });
+
+    expect(deleteBatch(temp.db, batchKeyOf(ticket, 1))).toBe(2);
+
+    expect(rawRows(batchKeyOf(ticket, 1))).toEqual([]);
+    expect(rawRows(batchKeyOf(ticket, 2))).toHaveLength(1);
+  });
+
+  it('returns 0 when the batch has no rows', () => {
+    expect(deleteBatch(temp.db, batchKeyOf(seedTicketOf(DATE, 1), 5))).toBe(0);
   });
 });
