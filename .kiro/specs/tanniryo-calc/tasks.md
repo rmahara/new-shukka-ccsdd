@@ -188,7 +188,7 @@
   - _Requirements: 11.1_
 
 - [ ] 6. 検証: 現行との一致と全体の確認
-- [ ] 6.1 特性化テストで、サンプル全伝票が別実装の期待値と一致することを確認する
+- [x] 6.1 特性化テストで、サンプル全伝票が別実装の期待値と一致することを確認する
   - サンプルデータ(伝票 36 件、配合 5 件、ビン 13 件)を、SQL から独立に組み立てた入力(1.3 の補助)にし、本番の計算(`calculateTicket` と印字行の組み立て 2.9)の結果の印字行を、別実装(1.4)の対応表と、全伝票・全行・全列で突き合わせる。比較の処理(不一致を報告する関数)は `tests/` の下の補助ファイルに出し、6.2 が単体で呼べるようにする。テストは `tests/` の下に置く(domain の層の規則のため)。本番の読み込みの出力との一致は 3.1 で確認済みである
   - 数値を直接書いた固定ケースで、合格・不合格・基準ちょうど・基準 0・〔A〕が 0 または空欄・製造量または容積割増が空・練量 0 以下のバッチ・あふれたビン・対象外のビン・表面水率が空の骨材・骨材の計が空の各ケースを確認する
   - 不一致が出たときは、どちらが誤りかを仕様の式で確かめて直す(別実装に合わせて本番を直さない)
@@ -253,3 +253,4 @@
 - 5.1: `src/app/report/tanniryo/` の `actions.ts`(`saveJudgeSettings`)と `TanniryoScreen`(props: `initial`・`initialErrors`・`searchKey`・`children`)。結果(ResultView)は Server Component なので `children` で受ける。5.2 は `<TanniryoScreen key 不要 searchKey={検索条件の文字列} …>{結果}</TanniryoScreen>` の形で使う。`rawToSearchParams(raw)` を `condition.ts` に追加(`conditionToSearchParams` はこれを呼ぶ)。保存中の二重送信は `useRef` で防ぎ、ボタンの無効化は未実装(必要なら `ConditionForm` に `busy` を足す。6.x の画面確認で判断)。保存後は検索条件由来の誤りが一時的に消える(再度「結果を表示」で再表示)
 - 5.2: `src/app/report/tanniryo/page.tsx`(`force-dynamic`、`h1` + `TanniryoScreen`、結果は `children`)。「検索条件なし」は `CONDITION_FIELD_KEYS` と `showKijun` のいずれのキーも無いとき(page 内の `hasSearchCondition`)。空文字だけのキー(例 `?shipNoFrom=`)は「条件あり」(他の項目は defaults)。`searchKey` は既知のキーだけをキー名昇順で作る。`npm run build` は成功(`/report/tanniryo` は動的ルート)
 - 5.3: トップの「帳票」の枠のリンク名は 5.2 の `h1` と同じ「単位量計算」(「単位量計量印字記録」は成果物の名前で、印字記録の出力は report-pdf の担当)。後続 spec は `REPORT_LINKS` に要素を足す
+- 6.1: `tests/tanniryo-compare.ts`(`compareCells`・`compareTicketResult`・`formatMismatch(es)`・`structureMismatches`)と `tests/tanniryo-characterization.test.ts`。サンプル 36 伝票×4 設定が別実装と全行・全列で一致。骨材の計は計の列座標(7・11)に変換して比べ、区分内の 2 列目以降の重複印字と colSpan も検査する(6.2 は `compareCells` に誤った印字行を渡して確認する)。「製造量が正で容積割増が 0 以下」の扱いを design の境界 11 に追記
