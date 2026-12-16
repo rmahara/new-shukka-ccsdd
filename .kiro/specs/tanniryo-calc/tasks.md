@@ -166,7 +166,7 @@
   - _Requirements: 3.4, 3.5, 11.1, 11.2, 11.4, 11.5, 11.6_
 
 - [ ] 5. app: 画面の結線とメニュー
-- [ ] 5.1 画面の包みと保存の入口を作る
+- [x] 5.1 画面の包みと保存の入口を作る
   - 出力条件の入力欄と結果の確認表示を並べるクライアントの薄い包み(Screen)と、保存の入口(Server Action を呼ぶだけの薄い関数)を作る。「結果を表示」は入力値を検索条件にして画面を読み込み直し(保存しない)。検索条件は `RawCondition` から作る(誤った入力でも URL にしてサーバー側の検証で項目別エラーを出すため、`validateCondition` を通さない)。そのための `RawCondition` → 検索条件の関数が `condition.ts` に無ければ、このタスクで `condition.ts` に `rawToSearchParams` を足す(`showKijun` は `1`/`0` で必ず出す)。入力欄(ConditionForm)には、元の検索条件の文字列を `key` に渡し、ブラウザの戻る・進むで画面と URL がずれないようにする、「保存」は保存の操作を呼んで結果(保存したことの通知・項目別の誤り)を入力欄に渡す。「閉じる」はメニューへ戻る
   - 完了条件: 「保存」で正しい入力のとき通知が出ること、誤りのとき項目別の誤りが出ること、「結果を表示」が保存の操作を呼ばず検索条件つきの遷移になること、「閉じる」でメニューへ戻ることを、画面部品のテスト(保存の操作は差し替える)で確認できる
   - _Boundary: app/report/tanniryo (actions, Screen)_
@@ -250,3 +250,4 @@
 - 4.1: `PrintTableView`(Server Component、`'use client'` なし)は `PrintTable` を受け、警告・全体の合否のまとめは出さない(4.3 の担当)。不合格は文字・枠線(`data-failed`)で示す。ブロック題は「順算」「判定」「逆算」、バッチ行の見出しは `容積保証 バッチN`、計量時刻は `計量時刻 バッチN`
 - 4.2 の判断: `RawCondition.showKijun` は boolean なので、部品はチェックの状態をそのまま渡す(2.7 の「`showKijun` は 1/0 で必ず併送」は 5.1 の URL 化で満たす)。入力値は `initial` を最初に受け取ったときだけ保持するので、5.1 は `key={検索条件の文字列}` で作り直す
 - 4.3: `ResultView({condition, result})` は Server Component。見出しは `h2`「結果」、伝票ごとに `h3`(合否の文字つき)。5.2 の page は必ず `h1` を置く。入力欄(ConditionForm)は見出し要素を持たない
+- 5.1: `src/app/report/tanniryo/` の `actions.ts`(`saveJudgeSettings`)と `TanniryoScreen`(props: `initial`・`initialErrors`・`searchKey`・`children`)。結果(ResultView)は Server Component なので `children` で受ける。5.2 は `<TanniryoScreen key 不要 searchKey={検索条件の文字列} …>{結果}</TanniryoScreen>` の形で使う。`rawToSearchParams(raw)` を `condition.ts` に追加(`conditionToSearchParams` はこれを呼ぶ)。保存中の二重送信は `useRef` で防ぎ、ボタンの無効化は未実装(必要なら `ConditionForm` に `busy` を足す。6.x の画面確認で判断)。保存後は検索条件由来の誤りが一時的に消える(再度「結果を表示」で再表示)

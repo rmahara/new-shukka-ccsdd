@@ -4,6 +4,7 @@ import {
   conditionToRaw,
   conditionToSearchParams,
   parseCondition,
+  rawToSearchParams,
   searchParamsToRaw,
   validateCondition,
   validateJudgeSettings,
@@ -358,5 +359,34 @@ describe('検索条件との相互変換', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(Object.keys(result.errors).sort()).toEqual(['gosaDigits', 'shipNoFrom']);
+  });
+  it('rawToSearchParams は全項目を出し、showKijun を 1/0 で必ず出す', () => {
+    const on = rawToSearchParams({ ...validRaw, showKijun: true });
+    const off = rawToSearchParams({ ...validRaw, showKijun: false });
+    expect(on.get('showKijun')).toBe('1');
+    expect(off.get('showKijun')).toBe('0');
+    expect(on.get('kijun2')).toBe('1');
+    expect(on.get('shipNoFrom')).toBe('');
+    expect(Array.from(on.keys()).sort()).toEqual([...Object.keys(validRaw)].sort());
+  });
+  it('rawToSearchParams は誤った入力でも URL にできる(検証しない)', () => {
+    const bad: RawCondition = { ...validRaw, shipDateFrom: 'bad', kijun1: '-1', gosaDigits: '9' };
+    const params = rawToSearchParams(bad);
+    expect(params.get('shipDateFrom')).toBe('bad');
+    expect(params.get('kijun1')).toBe('-1');
+    expect(params.get('gosaDigits')).toBe('9');
+  });
+  it('rawToSearchParams → searchParamsToRaw で入力値に戻る(showKijun の既定値に依らない)', () => {
+    for (const showKijun of [true, false]) {
+      for (const defaultShow of [true, false]) {
+        const raw: RawCondition = { ...validRaw, shipNoFrom: '002-01', kijun3: '', showKijun };
+        const params = new URLSearchParams(rawToSearchParams(raw).toString());
+        const back = searchParamsToRaw(Object.fromEntries(params), {
+          ...defaults,
+          showKijun: defaultShow,
+        });
+        expect(back).toEqual(raw);
+      }
+    }
   });
 });

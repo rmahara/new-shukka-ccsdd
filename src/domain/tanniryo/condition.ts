@@ -211,13 +211,20 @@ export function parseCondition(
   return validateCondition(searchParamsToRaw(params, defaults));
 }
 
-/** 条件 → 検索条件。すべての項目を出力するので、往復しても同じ条件になる。 */
-export function conditionToSearchParams(condition: TanniryoCondition): URLSearchParams {
-  const raw = conditionToRaw(condition);
+/**
+ * 入力欄の生の値 → 検索条件。検証は通さない(誤った入力でも URL にし、
+ * サーバー側の検証で項目別の誤りを出すため)。showKijun は 1/0 で必ず出す。
+ */
+export function rawToSearchParams(raw: RawCondition): URLSearchParams {
   const params = new URLSearchParams();
   for (const key of CONDITION_FIELD_KEYS) {
     params.set(key, raw[key]);
   }
   params.set(SHOW_KIJUN_PARAM, raw.showKijun ? SHOW_KIJUN_ON : SHOW_KIJUN_OFF);
   return params;
+}
+
+/** 条件 → 検索条件。すべての項目を出力するので、往復しても同じ条件になる。 */
+export function conditionToSearchParams(condition: TanniryoCondition): URLSearchParams {
+  return rawToSearchParams(conditionToRaw(condition));
 }
