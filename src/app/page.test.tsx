@@ -8,6 +8,12 @@ const MASTER_LINKS = [
   { name: '配合マスタ', href: '/master/mixes' },
 ] as const;
 
+const SHUKKA_LINKS = [
+  { name: '出荷予定', href: '/shukka/plans' },
+  { name: '出荷実績', href: '/shukka/tickets' },
+  { name: '動荷重', href: '/shukka/batches' },
+] as const;
+
 describe('app/page.tsx (メニュー)', () => {
   it('h1 の下に「マスタ」「出荷」「帳票」の h2 が並ぶ', () => {
     render(<TopPage />);
@@ -33,13 +39,22 @@ describe('app/page.tsx (メニュー)', () => {
     expect(within(group).queryByText('(準備中)')).toBeNull();
   });
 
-  it('出荷・帳票の枠は「(準備中)」のままでリンクを持たない', () => {
+  it('出荷の枠に 3 画面へのリンクが並び、名前と href が一致する', () => {
     render(<TopPage />);
 
-    for (const name of ['出荷', '帳票']) {
-      const group = screen.getByRole('region', { name });
-      expect(within(group).getByText('(準備中)')).toBeTruthy();
-      expect(within(group).queryByRole('link')).toBeNull();
-    }
+    const group = screen.getByRole('region', { name: '出荷' });
+    const links = within(group).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+      SHUKKA_LINKS.map(({ name, href }) => [name, href]),
+    );
+    expect(within(group).queryByText('(準備中)')).toBeNull();
+  });
+
+  it('帳票の枠は「(準備中)」のままでリンクを持たない', () => {
+    render(<TopPage />);
+
+    const group = screen.getByRole('region', { name: '帳票' });
+    expect(within(group).getByText('(準備中)')).toBeTruthy();
+    expect(within(group).queryByRole('link')).toBeNull();
   });
 });

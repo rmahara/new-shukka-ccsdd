@@ -6,16 +6,23 @@ interface MenuLink {
   readonly href: string;
 }
 
-// 「マスタ」の枠は 3 画面へのリンク。リンクを持たない枠は「(準備中)」を出す
+// 「マスタ」の枠は 3 画面へのリンク。リンクを持たない枠(帳票)は「(準備中)」を出す
 const MASTER_LINKS: readonly MenuLink[] = [
   { label: '契約マスタ', href: '/master/contracts' },
   { label: 'ビンマスタ', href: '/master/bins' },
   { label: '配合マスタ', href: '/master/mixes' },
 ];
 
+// 「出荷」の枠は 3 画面へのリンク
+const SHUKKA_LINKS: readonly MenuLink[] = [
+  { label: '出荷予定', href: '/shukka/plans' },
+  { label: '出荷実績', href: '/shukka/tickets' },
+  { label: '動荷重', href: '/shukka/batches' },
+];
+
 const MENU_GROUPS: readonly { readonly name: string; readonly links: readonly MenuLink[] }[] = [
   { name: 'マスタ', links: MASTER_LINKS },
-  { name: '出荷', links: [] },
+  { name: '出荷', links: SHUKKA_LINKS },
   { name: '帳票', links: [] },
 ];
 
