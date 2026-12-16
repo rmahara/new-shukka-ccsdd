@@ -25,7 +25,7 @@
   - _Boundary: tests (tanniryo fixtures)_
   - _Requirements: 12.1_
 
-- [ ] 1.4 (P) 期待値を作る別実装を、仕様の文面だけから書く
+- [x] 1.4 (P) 期待値を作る別実装を、仕様の文面だけから書く
   - `03-reports-and-calc.md` §1〜3 と設計の「仕様に無い境界の扱い」だけを読み、本番の計算コード(`src/domain/tanniryo/` の型以外のファイル)を読まずに書く。import してよいのは 1.1 の型(`import type`)だけ。本番のロジックは import しない
   - 入力は 1.1 の伝票入力の型、出力は「行 ID・バッチ番号(なしは `-`)・列番号 → 表示用の文字列」の対応表にする(2.9 の印字行と突き合わせられる形)。入力は DB を介さず値として受け取る
   - 完了条件: 手計算した小さな入力 2〜3 件で期待どおりの値を返すことを、この別実装のテストで確認できる。本番のロジックを import していないことを、実装レビューで確認できる
@@ -233,3 +233,4 @@
 - 1.1: `src/domain/tanniryo/types.ts` に、列の並びの定数(`COLUMN_COUNT`、`COLUMN_KINDS`、`AGGREGATE_COLUMN_INDEX`)、`ColumnPlan`、`PrintRowId`(24 件)、条件の項目キー(`CONDITION_FIELD_KEYS`)を置いた。2.2 は列の並びを再定義せず、この定数を使う。丸め済みの計算値は `Decimal | null`、入力と基準は `DecimalText | null`。`TicketResult` は `batches` と `gosaDigits` を持つ(2.10 が使う)。`AggregateResult` に計量桁は無く、計の〔A〕〔B〕の桁は個別列の `ColumnResult.keta` から取る
 - 1.2: 文言は `tanniryoMessages`(`kijunInvalid(kind)`、`shipDateFormat`、`shipDateRange`、`shipNoFormat`、`shipNoRange`、`gosaDigitsInvalid`、`noTickets`、`zeroKijunNotice`、`saved`、`warningText(warning)`、`failedMixNotFound`、`failedNoBins`、`failedUnreadable`)。設計の `noTicketsMessage` は `noTickets` にした。計算式の説明 `FORMULA_LINES` の記号は文字列(`〔A〕` `〔B〕` `差` を含む)
 - 1.3: `tests/tanniryo-fixtures.ts` に `seedJudgeSettings`、`seedTicketBatch`、`buildIndependentTicketInputs(db)`(SQL 直読みで `TicketInput[]` を作る独立入力)。空の扱いは NULL・空文字・空白のみ → null、'0' は値のまま。文字列項目(施工者名・現場名・呼び方・車番)は '' で、配合番号・発時刻・製造量・容積割増・ビン記号は null。3.1 の本番ローダーも同じ扱いにして、独立入力との一致を確認する
+- 1.4: `tests/tanniryo-reference.ts` の `calculateReference(ticket, settings)` が、キー `行ID|バッチ番号または '-'|列番号`(`cellKey`/`cellText`)の対応表・警告・全体の合否を返す。骨材の〔A〕〔B〕・差・基準・合否は計の列(7 と 11)に置く。解釈した 11 点のうち 8 点を design の「仕様に無い境界の扱い」7〜10 に追記した。6.1 では「製造量は正で容積割増が 0 以下」のケースを足すこと
