@@ -213,7 +213,7 @@
   - _Depends: 5.3_
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [ ] 6.4 保存と該当なしを E2E で確認する
+- [x] 6.4 保存と該当なしを E2E で確認する
   - 基準を変えて保存し、開き直して保存値が出ること、「結果を表示」だけでは開き直しても基準が変わらないことを確認する。条件に合う伝票が無い範囲で `条件に合う出荷実績がありません。` を確認する
   - 後始末: 保存した設定値(判定基準・差の桁)を画面から元に戻す
   - 完了条件: 追加した E2E が通り、全体の E2E を続けて実行しても失敗しない
@@ -256,3 +256,4 @@
 - 6.1: `tests/tanniryo-compare.ts`(`compareCells`・`compareTicketResult`・`formatMismatch(es)`・`structureMismatches`)と `tests/tanniryo-characterization.test.ts`。サンプル 36 伝票×4 設定が別実装と全行・全列で一致。骨材の計は計の列座標(7・11)に変換して比べ、区分内の 2 列目以降の重複印字と colSpan も検査する(6.2 は `compareCells` に誤った印字行を渡して確認する)。「製造量が正で容積割増が 0 以下」の扱いを design の境界 11 に追記
 - 6.2: `tests/tanniryo-mismatch-report.test.ts`。誤った入力で、伝票キー・行 ID・バッチ・列(骨材の計は列 7・11)が報告に入ること、件数と 20 件での打ち切り(`ほか N 件`)、構造の不一致(重複印字・幅・結合側の値)を直書きの期待値で固定
 - 6.3: `e2e/tanniryo-results.spec.ts`(describe.serial、`afterAll` で画面から後始末)。全体の実行順は startup → tanniryo-* なので startup の空確認はこの後始末の後に走らない。後始末の完全性は spec 実行直後に DB を直接見て確認した(業務テーブルすべて 0 件)。6.4 も同じ並びになる
+- 6.4: `e2e/tanniryo-save.spec.ts`。後始末は判定基準・差の桁を 0 に戻して保存(settings に '0' の 7 行が残る。未登録と同じ意味)。startup の空確認は settings も対象なので、startup より後ろの名前の E2E を足すときは settings が '0' で残る前提にする。実績が無い範囲の日付は 2000〜2099 年(画面の検証範囲)
