@@ -15,6 +15,14 @@ import {
 
 export type { EditorMode, EditorNotice, PendingConfirm } from './editor-reducer';
 
+/** 登録成功の文言。関数のときは、成功した結果の `value` から文言を作る。 */
+export type RegisteredMessage = string | ((value: unknown) => string);
+
+export interface EditorMessages {
+  readonly registered?: RegisteredMessage;
+  readonly deleted?: string;
+}
+
 export interface EditorProps<K, V> {
   readonly rows: readonly V[];
   readonly keyOf: (row: V) => K;
@@ -27,7 +35,7 @@ export interface UseEditorStateOptions<K, V> extends EditorProps<K, V> {
   /** 更新の状態で変更できない項目(キー項目)。 */
   readonly keyFields: readonly (keyof V & string)[];
   /** 成功時の通知の文言。未指定は既定の文言。 */
-  readonly messages?: { readonly registered?: string; readonly deleted?: string };
+  readonly messages?: EditorMessages;
 }
 
 export interface EditorStateApi<K, V> {
@@ -51,6 +59,16 @@ export const DEFAULT_REGISTERED_MESSAGE = '登録しました。';
 export const DEFAULT_DELETED_MESSAGE = '削除しました。';
 /** 通信断などでアクションが例外を投げたときの固定文言(内部情報を含めない)。 */
 export const ACTION_FAILURE_MESSAGE = '処理に失敗しました。時間をおいて再度お試しください。';
+
+function resolveRegisteredMessage(
+  registered: RegisteredMessage | undefined,
+  result: Result<unknown>,
+): string {
+  if (registered === undefined) return DEFAULT_REGISTERED_MESSAGE;
+  if (typeof registered === 'string') return registered;
+  // 失敗の結果では文言は使われない(成功のときだけ value がある)。
+  return result.ok ? registered(result.value) : DEFAULT_REGISTERED_MESSAGE;
+}
 
 const ACTION_FAILURE_RESULT: Result<unknown> = {
   ok: false,
@@ -110,7 +128,7 @@ export function useEditorState<K, V>(options: UseEditorStateOptions<K, V>): Edit
         result,
         successMessage:
           pendingConfirm === 'register'
-            ? (messages?.registered ?? DEFAULT_REGISTERED_MESSAGE)
+            ? resolveRegisteredMessage(messages?.registered, result)
             : (messages?.deleted ?? DEFAULT_DELETED_MESSAGE),
         initialValues: initialValues(),
         keyOf,

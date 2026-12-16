@@ -199,6 +199,32 @@ describe('Editor', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('保存しました。');
   });
 
+  test('成功メッセージを関数で指定すると、登録の結果の value から作った文言が表示される', async () => {
+    const registered = vi.fn(
+      (value: unknown) => `伝票 ${(value as { no: string }).no} を登録しました。`,
+    );
+    const { user } = setup({
+      onRegister: async () => ({ ok: true, value: { no: 'S-0001' } }),
+      messages: { registered },
+    });
+
+    await user.click(button('登録'));
+    await user.click(screen.getByRole('button', { name: 'はい' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('伝票 S-0001 を登録しました。');
+    expect(registered).toHaveBeenCalledWith({ no: 'S-0001' });
+  });
+
+  test('成功メッセージを関数で指定しても、削除の文言は変わらない', async () => {
+    const { user } = setup({ messages: { registered: () => '登録OK' } });
+    await user.click(rowOf('東京'));
+    await user.click(button('削除'));
+
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'はい' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('削除しました。');
+  });
+
   test.each([
     ['conflict', 'すでに登録されています。'],
     ['not_found', 'ほかの利用者が削除した可能性があります。'],

@@ -15,6 +15,7 @@ import styles from './Editor.module.css';
 import {
   useEditorState,
   type EditorNotice,
+  type EditorMessages,
   type EditorProps as EditorStateProps,
 } from './useEditorState';
 
@@ -45,7 +46,7 @@ export interface EditorProps<K, V> extends EditorStateProps<K, V> {
    */
   readonly renderFields: (context: EditorFieldsContext<V>) => ReactNode;
   readonly onClose: () => void;
-  readonly messages?: { readonly registered?: string; readonly deleted?: string };
+  readonly messages?: EditorMessages;
   readonly confirmMessages?: { readonly register?: string; readonly delete?: string };
 }
 
