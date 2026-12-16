@@ -143,7 +143,7 @@
   - _Requirements: 3.1, 3.2, 3.4, 4.6, 11.8_
 
 - [ ] 4. ui: 入力と表示の部品
-- [ ] 4.1 (P) 印字行の表を表示する部品を作る
+- [x] 4.1 (P) 印字行の表を表示する部品を作る
   - 印字行の表を HTML の表にする。結合セルは結合した幅で、結合された側は出さない。不合格のセルは色だけに頼らず「不合格」の文字と枠線で示す。見出しは材料名とビン記号の 2 段
   - 完了条件: 結合セルの幅、「不合格」の文字と枠線、2 段の見出し、バッチごとの行の表示を、部品のテストで確認できる
   - _Boundary: ui/tanniryo (PrintTableView)_
@@ -247,3 +247,4 @@
 - 3.1: `tanniryo-repo.ts` は `readShipDateBounds(db)`(`{min,max} | null`)と `loadTanniryoInputs(db, from, to)`(5 つの SELECT を各 1 回、読み取りトランザクション内)。名前は design に合わせた(`findShipDateBounds` ではない)。`mixNo` は `shipment_tickets.mix_no` が NULL/空白のときだけ null(FK があるため、存在しない配合を指すことは通常ない)。DecimalText は repo 内の `toDecimalOrNull` で無検証に型を付ける(数値として読めない保存値は例外にせず、計算側が例外を投げて 3.3 が伝票単位で捕まえる)
 - 3.2: `src/server/tanniryo/condition-actions.ts` の `conditionActions.saveJudgeSettings`(`createConditionActions`)。成功値は `{ saved: true }`(5.1 は通知に `tanniryoMessages.saved` を出す)、失敗は `{kind:'validation', fieldErrors}`。`'use server'` は 5.1 の `app/report/tanniryo/actions.ts` に付け、`conditionActions.saveJudgeSettings` を呼ぶ薄い async 関数にする(`bin-actions.ts` の流儀)。`revalidate` は指定していない(結果ページは GET で再取得)。途中失敗の巻き戻しは `defineAction` の BEGIN IMMEDIATE に任せている(手動確認済み)
 - 3.3: `buildResults(db, condition, deps?)` は `BuildResult`(`{kind:'empty'}` か `{kind:'ok', tickets: TicketResultEntry[]}`、各 `{outcome, table | null}`)を返す。型は `domain/tanniryo/types.ts` にある(4.3 ResultView は ui 層なので domain の型を使う)。判定基準・差の桁は条件の値だけで決まり settings は読まない。想定外の失敗は伝票単位で `failedUnreadable` にして、伝票キーと原因だけをログに出す(`logUnexpected` は requestId 必須のため使わず、専用の出力にした)
+- 4.1: `PrintTableView`(Server Component、`'use client'` なし)は `PrintTable` を受け、警告・全体の合否のまとめは出さない(4.3 の担当)。不合格は文字・枠線(`data-failed`)で示す。ブロック題は「順算」「判定」「逆算」、バッチ行の見出しは `容積保証 バッチN`、計量時刻は `計量時刻 バッチN`

@@ -1,0 +1,74 @@
+.header {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 4px 16px;
+  margin: 0 0 8px;
+}
+
+.headerItem {
+  display: flex;
+  gap: 8px;
+}
+
+.headerItem dt {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.headerItem dd {
+  margin: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.table th,
+.table td {
+  padding: 2px 8px;
+  border: 1px solid #ccc;
+  vertical-align: top;
+}
+
+.caption {
+  margin-bottom: 4px;
+  text-align: left;
+  font-weight: bold;
+}
+
+.columnHeading {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.blockTitle {
+  background: #f0f0f0;
+  text-align: left;
+}
+
+.rowTitle {
+  text-align: left;
+  white-space: nowrap;
+  font-weight: normal;
+}
+
+.unit {
+  white-space: nowrap;
+}
+
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 不合格は色だけに頼らず、「不合格」の文字と太い枠線で示す */
+.failed {
+  border: 3px double #b00020;
+  color: #b00020;
+  font-weight: bold;
+}
