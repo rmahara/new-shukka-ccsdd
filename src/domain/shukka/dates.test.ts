@@ -2,14 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { resolveDate, todayText } from './dates';
 
 describe('todayText', () => {
-  test('現地時刻の日付を yyyy-MM-dd で返す', () => {
-    expect(todayText(new Date(2026, 11, 1, 8, 30))).toBe('2026-12-01');
-    expect(todayText(new Date(2026, 0, 5))).toBe('2026-01-05');
+  test('日本時間の日付を yyyy-MM-dd で返す', () => {
+    expect(todayText(new Date('2026-12-01T08:30:00+09:00'))).toBe('2026-12-01');
+    expect(todayText(new Date('2026-01-05T00:00:00+09:00'))).toBe('2026-01-05');
   });
 
-  test('日付の境目の直前・直後も現地時刻で決まる(UTC ではない)', () => {
-    expect(todayText(new Date(2026, 11, 1, 23, 59, 59))).toBe('2026-12-01');
-    expect(todayText(new Date(2026, 11, 2, 0, 0, 0))).toBe('2026-12-02');
+  test('日付の境目の直前・直後は日本時間で決まる(サーバーの TZ に依存しない)', () => {
+    expect(todayText(new Date('2026-12-01T23:59:59+09:00'))).toBe('2026-12-01');
+    expect(todayText(new Date('2026-12-02T00:00:00+09:00'))).toBe('2026-12-02');
+    // UTC ではまだ前日の 15:00 でも、日本では翌日
+    expect(todayText(new Date('2026-12-01T15:00:00Z'))).toBe('2026-12-02');
   });
 });
 

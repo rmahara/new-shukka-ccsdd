@@ -23,6 +23,12 @@ type ShukkaDateFieldProps =
       readonly options?: undefined;
     };
 
+/** 表示中の日が options に無ければ、新しい日順の位置に足す(select が別の日を表示しないように)。 */
+function withCurrentDate(options: readonly string[], value: string): readonly string[] {
+  if (options.includes(value)) return options;
+  return [...options, value].sort().reverse();
+}
+
 /** 出荷日の選択部品。正しい日付になったときだけ `?date=` を更新し、サーバーのページを読み直す。 */
 export function ShukkaDateField(props: ShukkaDateFieldProps) {
   const { mode, value } = props;
@@ -53,7 +59,7 @@ export function ShukkaDateField(props: ShukkaDateFieldProps) {
           value={value}
           onChange={(event) => handleChange(event.target.value)}
         >
-          {(props.options ?? []).map((date) => (
+          {withCurrentDate(props.options ?? [], value).map((date) => (
             <option key={date} value={date}>
               {date}
             </option>

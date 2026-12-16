@@ -69,7 +69,7 @@ import { toRow } from './mapper'                    // 同一ディレクトリ�
 - 検証スキーマはドメイン側に置き、画面(クライアント)とアクション(サーバー)で共有する
 - 外部入力は境界で必ず検証する。ロジック層は検証済みの値を受け取る
 - 依存の向きは `domain ← (server, ui) ← app`。page は repo を直接読んでよい(書き込みはアクション経由)
-- 「今日」はサーバーの時刻で決まるので、運用ではサーバーを `TZ=Asia/Tokyo` で動かす
+- 「今日」は日本時間で決める(`todayText`。サーバーの TZ には依存しない)
 
 ---
 _Document patterns, not file trees. New files following patterns shouldn't require updates_
