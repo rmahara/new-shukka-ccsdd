@@ -423,11 +423,14 @@ function loadTanniryoInputs(db: Db, dateFrom: string, dateTo: string): readonly 
 
 #### build-results.ts
 ```typescript
+// 型は domain/tanniryo/types.ts に置く(ui の ResultView が使うため。ui は server を import できない)
+interface TicketResultEntry { readonly outcome: TicketOutcome; readonly table: PrintTable | null }
 type BuildResult =
   | { readonly kind: 'empty' }
-  | { readonly kind: 'ok'; readonly tickets: readonly { readonly outcome: TicketOutcome; readonly table: PrintTable | null }[] };
-function buildResults(db: Db, condition: TanniryoCondition): BuildResult;
+  | { readonly kind: 'ok'; readonly tickets: readonly TicketResultEntry[] };
+function buildResults(db: Db, condition: TanniryoCondition, deps?: { logTicketFailure?: (ticketKey: string, error: unknown) => void }): BuildResult;
 ```
+- `deps` はテストでログ出力を差し替えるための任意引数(既定は pino で伝票キーとエラーだけを出す)。想定外の失敗のログは、既存の `logUnexpected`(requestId 必須)ではなく伝票キーつきの専用の出力にする
 - 読み込み → 出荷No の絞り込み → 計算 → 印字行。書き込み関数を import しない(11.8)。0 件は `empty`(3.4)
 
 #### condition-actions.ts

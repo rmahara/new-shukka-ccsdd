@@ -118,7 +118,7 @@
   - _Depends: 2.9_
   - _Requirements: 10.10, 11.2_
 
-- [ ] 3. server: 読み込み・結果の組み立て・保存
+- [x] 3. server: 読み込み・結果の組み立て・保存
 - [x] 3.1 (P) 計算の入力を出荷日の範囲で一括して読み込む
   - 実績の最小・最大の出荷日(実績が無ければ「無し」)を返す関数と、出荷日の範囲の伝票ごとの入力(契約・配合を結合したヘッダ、全ビン、配合計画値(空の行は含めない)、出荷指示配合値(値のある行だけ)、バッチごとの動荷重(練量と計量時刻はバッチの先頭行から))を作る関数を用意する。問い合わせは範囲に対して各 1 回で、1 つの読み取りの中で行う。並びは出荷日・出荷No・枝番・伝票No。読み取りだけで、書き込み関数を呼ばない
   - 完了条件: 一時 DB のサンプルで、範囲の抽出、並び、指示値・配合計画値の取り込み、空の行の除外、バッチの練量・時刻、最小・最大の出荷日(実績なしを含む)を、テストで確認できる。本番の読み込みの出力が、サンプルの SQL から独立に組み立てた入力(1.3 の補助)と一致することも確認する
@@ -134,7 +134,7 @@
   - _Depends: 2.7_
   - _Requirements: 2.1, 2.2, 2.4, 2.5_
 
-- [ ] 3.3 条件から結果までを組み立てる
+- [x] 3.3 条件から結果までを組み立てる
   - 検証済みの条件から、読み込み → 出荷No の絞り込み → 伝票ごとの計算 → 印字行の表、までを行い、0 件なら「該当なし」、1 件以上なら伝票ごとの結果(計算できない伝票は理由つき)を返す
   - 伝票ごとに計算と表の組み立てを例外から守り、想定外はその伝票を「計算できない(データを読み取れません)」にして、伝票キーと原因をサーバーログに残す。他の伝票は続ける。書き込みは一切行わない
   - 完了条件: 0 件、出荷No の前方一致での絞り込み、不正な数値で 1 伝票だけ失敗して他が出ること(ログが残ること)、実行の前後でテーブルの内容が変わらないことを、一時 DB のテストで確認できる
@@ -246,3 +246,4 @@
 - 2.10: `buildPrintTable(outcome, {showKijun})` は calculated の伝票だけを受ける(`CalculatedOutcome`)。計算できなかった伝票は 3.3 が `table: null` にして理由を見出しで出す。出荷日付は `yyyy/MM/dd`(03 §4-2)。警告は `PrintTable.warnings`(`TicketWarning[]`)のままで、文言は `warningLines(table)` で作る(4.1・4.3・report-pdf はこれを使う)
 - 3.1: `tanniryo-repo.ts` は `readShipDateBounds(db)`(`{min,max} | null`)と `loadTanniryoInputs(db, from, to)`(5 つの SELECT を各 1 回、読み取りトランザクション内)。名前は design に合わせた(`findShipDateBounds` ではない)。`mixNo` は `shipment_tickets.mix_no` が NULL/空白のときだけ null(FK があるため、存在しない配合を指すことは通常ない)。DecimalText は repo 内の `toDecimalOrNull` で無検証に型を付ける(数値として読めない保存値は例外にせず、計算側が例外を投げて 3.3 が伝票単位で捕まえる)
 - 3.2: `src/server/tanniryo/condition-actions.ts` の `conditionActions.saveJudgeSettings`(`createConditionActions`)。成功値は `{ saved: true }`(5.1 は通知に `tanniryoMessages.saved` を出す)、失敗は `{kind:'validation', fieldErrors}`。`'use server'` は 5.1 の `app/report/tanniryo/actions.ts` に付け、`conditionActions.saveJudgeSettings` を呼ぶ薄い async 関数にする(`bin-actions.ts` の流儀)。`revalidate` は指定していない(結果ページは GET で再取得)。途中失敗の巻き戻しは `defineAction` の BEGIN IMMEDIATE に任せている(手動確認済み)
+- 3.3: `buildResults(db, condition, deps?)` は `BuildResult`(`{kind:'empty'}` か `{kind:'ok', tickets: TicketResultEntry[]}`、各 `{outcome, table | null}`)を返す。型は `domain/tanniryo/types.ts` にある(4.3 ResultView は ui 層なので domain の型を使う)。判定基準・差の桁は条件の値だけで決まり settings は読まない。想定外の失敗は伝票単位で `failedUnreadable` にして、伝票キーと原因だけをログに出す(`logUnexpected` は requestId 必須のため使わず、専用の出力にした)

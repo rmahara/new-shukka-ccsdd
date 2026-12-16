@@ -7,11 +7,13 @@ import {
   COLUMN_KINDS,
   CONDITION_FIELD_KEYS,
   KIJUN_FIELD_KEYS,
+  type BuildResult,
   type ColumnPlan,
   type ColumnResult,
   type JudgeSettings,
   type PrintTable,
   type TanniryoCondition,
+  type TicketResultEntry,
   type TicketInput,
   type TicketOutcome,
   type TicketResult,
@@ -206,5 +208,20 @@ describe('型が仕様どおりに組み立てられる', () => {
     };
     expect(table.blocks[0]?.rows[0]?.cells).toHaveLength(2);
     expect(table.verdict).toBe('fail');
+  });
+});
+
+describe('結果の集合の型', () => {
+  it('該当なしと、伝票ごとの結果(計算できない伝票は表なし)を表せる', () => {
+    const empty: BuildResult = { kind: 'empty' };
+    const failed: TicketOutcome = {
+      kind: 'failed',
+      header: sampleInput.header,
+      reason: '理由',
+    };
+    const entry: TicketResultEntry = { outcome: failed, table: null };
+    const ok: BuildResult = { kind: 'ok', tickets: [entry] };
+    expect(empty.kind).toBe('empty');
+    expect(ok.kind === 'ok' && ok.tickets[0]?.table).toBeNull();
   });
 });

@@ -349,3 +349,18 @@ export interface PrintTable {
   readonly warnings: readonly TicketWarning[];
   readonly verdict: TicketVerdict;
 }
+
+// ---------------------------------------------------------------------------
+// 結果の集合(条件 → 結果。server の build-results が作り、ui の ResultView が使う)
+// ---------------------------------------------------------------------------
+
+/** 1 伝票の結果。計算できなかった伝票は table が null。 */
+export interface TicketResultEntry {
+  readonly outcome: TicketOutcome;
+  readonly table: PrintTable | null;
+}
+
+/** 条件に合う伝票が無ければ empty、あれば伝票ごとの結果。 */
+export type BuildResult =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'ok'; readonly tickets: readonly TicketResultEntry[] };
