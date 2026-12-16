@@ -132,7 +132,7 @@
   - _Depends: 1.2, 1.3, 1.4, 1.5, 2.2, 3.2_
   - _Requirements: 4.5, 4.8, 4.9, 4.10, 4.11, 4.12, 5.1, 5.2, 5.4, 5.5, 5.6, 5.7, 5.8_
 
-- [ ] 4.4 バッチの登録・更新を作る
+- [x] 4.4 バッチの登録・更新を作る
   - ヘッダと、ビンごとの明細(JSON 文字列で受ける。形式不正は項目エラー)を検証し、保存の中で伝票の存在、新規ならバッチ数の重複(次の番号入り)、更新なら対象のバッチの存在(なければ「ほかの利用者が削除した可能性」のエラー)、当日累計バッチ数の重複(必要なときだけ)を確認して、置き換え保存する。全体を成功か全体を取り消しのどちらかにする
   - 完了条件: バッチ数・当日累計バッチ数の重複(変更なしなら調べない)、2 つの接続から続けて同じ番号を登録したとき、後の側が重複エラーになり同じ番号が 2 つのバッチに保存されないこと、伝票が消えた後の拒否、更新対象のバッチが削除済みの場合の拒否、明細の入力検査(全ビン空欄を含む)、置き換えで入力が空になったビンの行が消えること、途中で失敗したら保存前のままであることを、一時 DB のテストで確認できる
   - ファイル別の網羅率のしきい値は、同じファイルを削除側(4.5)と共有するため、4.5 の完了後に判定する
@@ -275,3 +275,4 @@
 - 4.1: `src/server/shukka/plan-actions.ts` は `createPlanActions(deps)` → `{ register }` と既定の `planActions`(revalidate は `/shukka/plans`)。4.2 は同じファイルに `remove` を追加する。登録の FormData は `mode`(new|update)+ planSchema の項目(update は shipNo/branchNo)。契約・配合は `checkCodeSelection` で保存の中で解決し、マスタの綴りに直してから重複確認・採番・保存する(大文字小文字違いは吸収)。未登録のエラーのキーは入力項目名 `contractCode` / `mixNo`。
 - 4.2: `planActions.remove` の入力は FormData の `planKey`(`planKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番`。5.2/6.1 はこれを送る)。伝票ありの拒否は kind `reference`(件数入り)。
 - 4.3: `src/server/shukka/ticket-actions.ts` は `createTicketActions(deps)` → `{register, remove}` と既定の `ticketActions`(revalidate `/shukka/tickets`)。register の FormData は `mode` + ticketSchema の項目(new は `planKey` 文字列、update は `ticketKey` 文字列)。remove は FormData の `ticketKey`(`ticketKeyToString` の文字列)。予定が無いときは kind `not_found` + `ticketPlanMissing`、バッチありの削除拒否は kind `reference`(件数入り)。
+- 4.4: `src/server/shukka/batch-actions.ts` は `createBatchActions(deps)` → `{register}` と既定の `batchActions`(revalidate `/shukka/batches`)。4.5 が同じファイルに `remove` を追加する。FormData: `mode`、batchHeaderSchema の項目(new は `ticketKey`、update は `batchKey` の文字列。更新のバッチ数は batchKey のみから取る)、明細は JSON 文字列 `rows`(形式不正は `rows` の項目エラー)。`validateBatchDetails` の実際の引数順は `(bins, stored, inputs)`。検査の順は 伝票→バッチ→明細→当日累計バッチ数。ヘッダと rows のエラーは同時に返る。
