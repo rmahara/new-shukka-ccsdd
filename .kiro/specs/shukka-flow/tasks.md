@@ -82,7 +82,7 @@
   - _Depends: 1.2, 1.3, 1.5, 2.1_
   - _Requirements: 1.3, 1.4, 2.5, 2.6, 2.7, 3.1, 3.3, 3.5, 10.3_
 
-- [ ] 3.2 (P) 伝票のデータの読み書きを作る
+- [x] 3.2 (P) 伝票のデータの読み書きを作る
   - 出荷日の伝票(発時刻 → 出荷No → 枝番 → 伝票No の順)、伝票のある最新の出荷日、予定ごとの次の伝票No と、出荷日の次の当日伝票累計台数の目安(当日伝票累計台数が空のデータも扱う)を用意する
   - 予定の存在の確認(あれば契約・配合を返し、なければ「予定がない」を示す)、伝票の存在の確認(バッチの保存で使う)、予定から契約・配合を写して伝票を追加する、車番・製造量・発時刻のみの更新、伝票ごとのバッチ数の件数、削除を用意する
   - 完了条件: 並び順、空の日、最大の番号を消した後の次の番号、予定・伝票が存在しない場合に、それぞれ「ない」を示すこと、契約・配合が予定の値で写ること、更新で伝票No・当日伝票累計台数が変わらないこと、バッチのある伝票の削除が外部キーで拒否されることを、一時 DB のテストで確認できる
@@ -269,3 +269,4 @@
 - 2.3: `batch.ts` は `batchHeaderSchema`(new は ticketKey、update は batchKey の文字列を受け解析済みオブジェクトにする。dailyBatchSeq/batchNo は数値で出力)・`shouldCheckDailySeq`・`BatchRow`(BatchKey + dailyBatchSeq, weighTime|null, batchVolume|null など)・`BatchRegisterOutcome`・`BatchTicketOption`・`BatchFormContext`・`toBatchRow`。**4.4 への申し送り: 更新ではバッチ数を `batchKey` からだけ取り、`input.batchNo` は使わない(画面では読み取り専用。テストで固定すること)。** 3.4 が `BatchHeaderValues` 型を定義する。3.3 は未登録ヘッダでも `dailyBatchSeq` が null にならないことを確認すること。
 - 2.4: `batch-details.ts` は `validateBatchDetails(bins, rows, stored?)` が `Result<readonly ValidBatchDetail[]>`(AppError validation。`error.fieldErrors` のキーは `<binNo>.setValue` / `<binNo>.measuredValue` / `<binNo>.surfaceWaterRate` / `<binNo>.binNo` / `rows`。`ROWS_ERROR_KEY` を export)を返す。`allowsSurfaceWater(kind)`(4・5)、`detailDisplayDigits(bin, storedValue)`(`displayDigits` の薄いラッパー)。画面(5.4)は未知のキーも行単位か一覧の要約で表示すること。vitest の worker 終了時に「Timeout terminating forks worker」が稀に出るが終了コードは 0。
 - 3.1: `plans-repo.ts`(`PlanFields`/`PlanEditableFields` を repo で定義)。siteName は `contracts.site_name`、callName は `mixes.nominal_name`(LEFT JOIN、無ければ null)。`shipment_plans` の契約・配合・数量・開始時刻は DB 上 nullable で、repo は NULL を空文字に直して返す。`deletePlan` は repo 内でトランザクションを張らない: **4.2 は必ず `runInTransaction` の中で呼び、伝票ありの FK 拒否時に指示配合値の削除が残らない(ロールバックされる)ことをテストで確認すること。**
+- 3.2: `tickets-repo.ts` の関数名: `findPlanSource(db, planKey): {contractCode, mixNo} | "none"`(4.3 が保存の中で最初に呼ぶ)、`findTicket(db, ticketKey): TicketKey | "none"`(4.4 が使う)、`NONE`、`insertTicketFromPlan`(予定が無いと素の Error を投げるので、必ず `findPlanSource` の後に同じトランザクションで呼ぶ)、`nextTicketNumbers`(`byPlan` は Map。その日の全予定を含み、伝票が無い予定は 1)、`nextTicketSeqOfPlan`、`nextDailyTicketSeq`、`countBatchesOfTicket`(DISTINCT batch_no)、`deleteTicket`(トランザクションなし)。`TicketRow.dailyTicketSeq` は DB の NULL を 0 で返す(6.x で 0 を空欄表示にするか判断)。
