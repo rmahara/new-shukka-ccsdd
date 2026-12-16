@@ -123,7 +123,7 @@
   - _Depends: 4.1_
   - _Requirements: 2.3, 2.5, 2.6, 2.7, 2.9_
 
-- [ ] 4.3 伝票の登録・更新・削除を作る
+- [x] 4.3 伝票の登録・更新・削除を作る
   - 新規登録: 保存の中で予定の存在を確認し(なければ予定がないエラー)、伝票No(予定の最大 + 1)と当日伝票累計台数(出荷日の最大 + 1)を読み直して決め、契約・配合を予定から写して保存する。結果として採番した番号を返す
   - 更新: 車番・製造量・発時刻だけを更新する。対象がなければ「ほかの利用者が削除した可能性」のエラーにする
   - 削除: バッチがあれば件数付きで拒否(確認の後にバッチが登録された場合も、保存の中で再確認して拒否)。残りの番号は振り直さない
@@ -274,3 +274,4 @@
 - 3.4: `batches-repo.ts` に `replaceBatch(db, key, header: BatchHeaderValues, rows: readonly ValidBatchDetail[]): void`(内部で `db.transaction` を使い、アクションの BEGIN IMMEDIATE の中ではセーブポイントになる。失敗は再 throw)と `deleteBatch(db, key): number`(0 なら 4.5 が not_found にする)を追加。`BatchHeaderValues` = `{dailyBatchSeq:number; weighTime:string|null; batchVolume:DecimalText|null}`。全ビン空欄の拒否は呼び出し側(4.4)の検査で行う(repo は 0 行でも置き換える)。
 - 4.1: `src/server/shukka/plan-actions.ts` は `createPlanActions(deps)` → `{ register }` と既定の `planActions`(revalidate は `/shukka/plans`)。4.2 は同じファイルに `remove` を追加する。登録の FormData は `mode`(new|update)+ planSchema の項目(update は shipNo/branchNo)。契約・配合は `checkCodeSelection` で保存の中で解決し、マスタの綴りに直してから重複確認・採番・保存する(大文字小文字違いは吸収)。未登録のエラーのキーは入力項目名 `contractCode` / `mixNo`。
 - 4.2: `planActions.remove` の入力は FormData の `planKey`(`planKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番`。5.2/6.1 はこれを送る)。伝票ありの拒否は kind `reference`(件数入り)。
+- 4.3: `src/server/shukka/ticket-actions.ts` は `createTicketActions(deps)` → `{register, remove}` と既定の `ticketActions`(revalidate `/shukka/tickets`)。register の FormData は `mode` + ticketSchema の項目(new は `planKey` 文字列、update は `ticketKey` 文字列)。remove は FormData の `ticketKey`(`ticketKeyToString` の文字列)。予定が無いときは kind `not_found` + `ticketPlanMissing`、バッチありの削除拒否は kind `reference`(件数入り)。
