@@ -147,7 +147,7 @@
   - _Depends: 4.4_
   - _Requirements: 9.2, 9.3, 9.4, 9.5_
 
-- [ ] 4.6 出荷系のデータがある状態での、マスタの削除の拒否を統合テストで確認する
+- [x] 4.6 出荷系のデータがある状態での、マスタの削除の拒否を統合テストで確認する
   - 予定・伝票・バッチを登録した状態で、契約・配合・ビンの削除が、それぞれの使用件数付きで拒否されることを確認する(master-data の削除ガードが、この spec の保存した契約コード・配合番号・ビン番号を数えられること)。master-data の「シード投入済みの DB での削除拒否」のテストと同じ組み立てにする
   - 保存済みの契約・配合・設定値・計量値が、マスタを後から変更しても書き換わらないことと、製造量が予定数量と異なる伝票・練量が製造量と異なるバッチが、そのまま登録できることを確認する
   - 完了条件: 3 つのマスタそれぞれで、出荷系のデータを使った削除の拒否と件数、マスタ変更後の保存値の不変、予定数量と異なる製造量の伝票の登録成功を、一時 DB の統合テストで確認できる
@@ -277,3 +277,4 @@
 - 4.3: `src/server/shukka/ticket-actions.ts` は `createTicketActions(deps)` → `{register, remove}` と既定の `ticketActions`(revalidate `/shukka/tickets`)。register の FormData は `mode` + ticketSchema の項目(new は `planKey` 文字列、update は `ticketKey` 文字列)。remove は FormData の `ticketKey`(`ticketKeyToString` の文字列)。予定が無いときは kind `not_found` + `ticketPlanMissing`、バッチありの削除拒否は kind `reference`(件数入り)。
 - 4.4: `src/server/shukka/batch-actions.ts` は `createBatchActions(deps)` → `{register}` と既定の `batchActions`(revalidate `/shukka/batches`)。4.5 が同じファイルに `remove` を追加する。FormData: `mode`、batchHeaderSchema の項目(new は `ticketKey`、update は `batchKey` の文字列。更新のバッチ数は batchKey のみから取る)、明細は JSON 文字列 `rows`(形式不正は `rows` の項目エラー)。`validateBatchDetails` の実際の引数順は `(bins, stored, inputs)`。検査の順は 伝票→バッチ→明細→当日累計バッチ数。ヘッダと rows のエラーは同時に返る。
 - 4.5: `batchActions.remove` の入力は FormData の `batchKey`(`batchKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番|伝票No|バッチ数`)。対象が無ければ not_found。伝票側の参照確認・番号の振り直しはしない。(4.5 は差分が小さいため、親が差分を直接確認するインラインレビューで承認)
+- 4.6: `src/server/shukka/master-guard.test.ts`(契約・配合・ビンの削除拒否+件数、マスタ変更後の保存値の不変、予定数量と異なる製造量の登録成功)。テストのみで差分が小さいため、親が確認するインラインレビューで承認。
