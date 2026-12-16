@@ -54,7 +54,7 @@
   - _Depends: 1.2, 1.4_
   - _Requirements: 4.6, 4.7, 6.3_
 
-- [ ] 2.3 (P) バッチのヘッダの入力規則と、当日累計バッチ数の検査の要否を作る
+- [x] 2.3 (P) バッチのヘッダの入力規則と、当日累計バッチ数の検査の要否を作る
   - 当日累計バッチ数(必須・1 以上の整数・3 桁以内)、バッチ数(必須・1 以上の整数・2 桁以内)、計量時刻(必須・時刻)、練量(必須・整数 2 桁・小数 2 桁・0 より大きい)を検証する
   - 新規なら当日累計バッチ数の重複を調べ、更新で当日累計バッチ数を変えていないときは調べない、という判定を純粋関数にする
   - 一覧と画面が使うバッチの行の型と、登録結果の型(伝票のキー・バッチ数)、バッチの画面に渡す文脈の型(その日の伝票の選択肢と、伝票ごとの次のバッチ数・出荷日の次の当日累計バッチ数の目安。画面に渡せる単純なオブジェクトと配列で表す)をここで定義する
@@ -266,3 +266,4 @@
 - 1.5: `tests/shukka-fixtures.ts` の補助関数: openTempDb / openTempDbPair(busy timeout 0〜50ms)/ seedContract / seedMix / seedBin / seedMixBinAmount / seedPlan / seedPlanInstructedAmount / seedTicket / seedBatchRow / seedShipmentChain。`shipment_plans` は UNIQUE(ship_date, contract_code, mix_no) なので、同じ日に複数の予定を作るテストは契約か配合を変えること。`seedTicket`/`seedBatchRow` は親を作らない(外部キーの検証のため)。
 - 2.1: `plan.ts` は `planSchema`(mode new|update、update は shipNo/branchNo 必須)・`PlanInput`・`PlanRow`(PlanKey + contractCode, mixNo, plannedQuantity 文字列, startTime, remarks|null, siteName|null, callName|null)・`PlanRegisterOutcome`(= PlanKey)・`toPlanRow(input, {shipNo,branchNo}, {siteName,callName})`。shipNo/branchNo の誤りの文言は foundation の required 文言を流用(画面に出ない隠し項目)。
 - 2.2: `ticket.ts` のフィールド名は設計・DB 列に合わせ `vehicleNo`/`producedQuantity`/`departureTime`。`ticketSchema` は planKey(new)または ticketKey(update)の文字列を受け、検査後は `PlanKey`/`TicketKey` オブジェクトに解析済み(他方は null)。型: `TicketRow`(TicketKey + contractCode, mixNo, vehicleNo, producedQuantity, departureTime, dailyTicketSeq, siteName|null, callName|null)、`TicketRegisterOutcome`({planKey, ticketSeq, dailyTicketSeq})、`TicketPlanOption`({planKey 文字列, planNo, contractCode, mixNo, siteName, callName, nextTicketSeq})、`TicketFormContext`({date, plans, nextDailyTicketSeq})。repo の `nextTicketNumbers` の Map は 6.2 でこの形に直す。`planNo` は keys.ts の `formatPlanNo` で作ること。
+- 2.3: `batch.ts` は `batchHeaderSchema`(new は ticketKey、update は batchKey の文字列を受け解析済みオブジェクトにする。dailyBatchSeq/batchNo は数値で出力)・`shouldCheckDailySeq`・`BatchRow`(BatchKey + dailyBatchSeq, weighTime|null, batchVolume|null など)・`BatchRegisterOutcome`・`BatchTicketOption`・`BatchFormContext`・`toBatchRow`。**4.4 への申し送り: 更新ではバッチ数を `batchKey` からだけ取り、`input.batchNo` は使わない(画面では読み取り専用。テストで固定すること)。** 3.4 が `BatchHeaderValues` 型を定義する。3.3 は未登録ヘッダでも `dailyBatchSeq` が null にならないことを確認すること。
