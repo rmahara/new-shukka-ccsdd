@@ -142,7 +142,7 @@ e2e/tanniryo-calc.spec.ts                 # 画面の主要フロー
 ```
 
 ### Modified Files
-- `src/app/page.tsx` — 「帳票」の枠に「単位量計量印字記録」へのリンク(`/report/tanniryo`)を足す。テスト(`page.test.tsx`)も更新
+- `src/app/page.tsx` — 「帳票」の枠に「単位量計算」へのリンク(`/report/tanniryo`)を足す。テスト(`page.test.tsx`)も更新
 - `.kiro/steering/structure.md` — `domain/tanniryo`、`report/` ルート、結果表示は GET のページで行う規則を追記(実装の最後)
 
 ## System Flows

@@ -14,6 +14,9 @@ const SHUKKA_LINKS = [
   { name: '動荷重', href: '/shukka/batches' },
 ] as const;
 
+// 名称は単位量計算の画面の h1 と同じ
+const REPORT_LINKS = [{ name: '単位量計算', href: '/report/tanniryo' }] as const;
+
 describe('app/page.tsx (メニュー)', () => {
   it('h1 の下に「マスタ」「出荷」「帳票」の h2 が並ぶ', () => {
     render(<TopPage />);
@@ -50,11 +53,20 @@ describe('app/page.tsx (メニュー)', () => {
     expect(within(group).queryByText('(準備中)')).toBeNull();
   });
 
-  it('帳票の枠は「(準備中)」のままでリンクを持たない', () => {
+  it('帳票の枠に単位量計算の画面へのリンクがあり、「(準備中)」は出ない', () => {
     render(<TopPage />);
 
     const group = screen.getByRole('region', { name: '帳票' });
-    expect(within(group).getByText('(準備中)')).toBeTruthy();
-    expect(within(group).queryByRole('link')).toBeNull();
+    const links = within(group).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+      REPORT_LINKS.map(({ name, href }) => [name, href]),
+    );
+    expect(within(group).queryByText('(準備中)')).toBeNull();
+  });
+
+  it('どの枠にも「(準備中)」は残らない', () => {
+    render(<TopPage />);
+
+    expect(screen.queryByText('(準備中)')).toBeNull();
   });
 });

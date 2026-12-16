@@ -180,8 +180,8 @@
   - _Depends: 2.7, 3.3, 5.1_
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.12, 2.3, 2.4, 3.4, 3.5, 11.1, 11.6, 11.7_
 
-- [ ] 5.3 トップ画面の「帳票」に画面へのリンクを足す
-  - 「帳票」の枠に「単位量計量印字記録」へのリンクを足す(納入書は report-pdf で足すため、枠の残りは変えない)
+- [x] 5.3 トップ画面の「帳票」に画面へのリンクを足す
+  - 「帳票」の枠に「単位量計算」へのリンクを足す(納入書は report-pdf で足すため、枠の残りは変えない)
   - 完了条件: トップ画面のテストで、リンクが出力条件の画面を指すこと、他の枠のリンクが変わらないことを確認できる
   - _Boundary: app (top page)_
   - _Depends: 5.2_
@@ -252,3 +252,4 @@
 - 4.3: `ResultView({condition, result})` は Server Component。見出しは `h2`「結果」、伝票ごとに `h3`(合否の文字つき)。5.2 の page は必ず `h1` を置く。入力欄(ConditionForm)は見出し要素を持たない
 - 5.1: `src/app/report/tanniryo/` の `actions.ts`(`saveJudgeSettings`)と `TanniryoScreen`(props: `initial`・`initialErrors`・`searchKey`・`children`)。結果(ResultView)は Server Component なので `children` で受ける。5.2 は `<TanniryoScreen key 不要 searchKey={検索条件の文字列} …>{結果}</TanniryoScreen>` の形で使う。`rawToSearchParams(raw)` を `condition.ts` に追加(`conditionToSearchParams` はこれを呼ぶ)。保存中の二重送信は `useRef` で防ぎ、ボタンの無効化は未実装(必要なら `ConditionForm` に `busy` を足す。6.x の画面確認で判断)。保存後は検索条件由来の誤りが一時的に消える(再度「結果を表示」で再表示)
 - 5.2: `src/app/report/tanniryo/page.tsx`(`force-dynamic`、`h1` + `TanniryoScreen`、結果は `children`)。「検索条件なし」は `CONDITION_FIELD_KEYS` と `showKijun` のいずれのキーも無いとき(page 内の `hasSearchCondition`)。空文字だけのキー(例 `?shipNoFrom=`)は「条件あり」(他の項目は defaults)。`searchKey` は既知のキーだけをキー名昇順で作る。`npm run build` は成功(`/report/tanniryo` は動的ルート)
+- 5.3: トップの「帳票」の枠のリンク名は 5.2 の `h1` と同じ「単位量計算」(「単位量計量印字記録」は成果物の名前で、印字記録の出力は report-pdf の担当)。後続 spec は `REPORT_LINKS` に要素を足す
