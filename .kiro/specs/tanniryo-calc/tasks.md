@@ -173,7 +173,7 @@
   - _Depends: 3.2, 4.2, 4.3_
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-- [ ] 5.2 結果の確認表示のページ(検索条件 → 検証 → 結果)を作る
+- [x] 5.2 結果の確認表示のページ(検索条件 → 検証 → 結果)を作る
   - 「帳票」の下に出力条件の画面(`/report/tanniryo`)のページを作る。検索条件が無いときは、保存済みの判定基準と差の桁(未登録は 0)、実績の最小〜最大の出荷日(実績なしは今日(日本時間))を初期値にして、入力欄だけを出す。検索条件があれば検証し、誤りは入力欄に、正しければ結果の確認表示を出す。判定基準と差の桁は画面の入力値(未保存の値を含む)を使い、保存しない。「基準を印字する」の既定値は false(検索条件に無いとき)。検索条件を変えて再表示すると、直前の結果を置き換える
   - 完了条件: 検索条件なしで入力欄のみ、誤った条件でフォームに項目別の誤り、正しい条件で結果と伝票数、保存済みの基準を初期表示、未登録の基準が 0 で注意が出ること、保存と開き直しで保存値が初期表示されること、ページの表示の前後で設定値が変わらないことを、ページのテストで確認できる
   - _Boundary: app/report/tanniryo (page)_
@@ -251,3 +251,4 @@
 - 4.2 の判断: `RawCondition.showKijun` は boolean なので、部品はチェックの状態をそのまま渡す(2.7 の「`showKijun` は 1/0 で必ず併送」は 5.1 の URL 化で満たす)。入力値は `initial` を最初に受け取ったときだけ保持するので、5.1 は `key={検索条件の文字列}` で作り直す
 - 4.3: `ResultView({condition, result})` は Server Component。見出しは `h2`「結果」、伝票ごとに `h3`(合否の文字つき)。5.2 の page は必ず `h1` を置く。入力欄(ConditionForm)は見出し要素を持たない
 - 5.1: `src/app/report/tanniryo/` の `actions.ts`(`saveJudgeSettings`)と `TanniryoScreen`(props: `initial`・`initialErrors`・`searchKey`・`children`)。結果(ResultView)は Server Component なので `children` で受ける。5.2 は `<TanniryoScreen key 不要 searchKey={検索条件の文字列} …>{結果}</TanniryoScreen>` の形で使う。`rawToSearchParams(raw)` を `condition.ts` に追加(`conditionToSearchParams` はこれを呼ぶ)。保存中の二重送信は `useRef` で防ぎ、ボタンの無効化は未実装(必要なら `ConditionForm` に `busy` を足す。6.x の画面確認で判断)。保存後は検索条件由来の誤りが一時的に消える(再度「結果を表示」で再表示)
+- 5.2: `src/app/report/tanniryo/page.tsx`(`force-dynamic`、`h1` + `TanniryoScreen`、結果は `children`)。「検索条件なし」は `CONDITION_FIELD_KEYS` と `showKijun` のいずれのキーも無いとき(page 内の `hasSearchCondition`)。空文字だけのキー(例 `?shipNoFrom=`)は「条件あり」(他の項目は defaults)。`searchKey` は既知のキーだけをキー名昇順で作る。`npm run build` は成功(`/report/tanniryo` は動的ルート)
