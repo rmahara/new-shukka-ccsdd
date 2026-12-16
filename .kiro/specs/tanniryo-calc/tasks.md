@@ -33,7 +33,7 @@
   - _Depends: 1.1_
   - _Requirements: 12.1_
 
-- [ ] 2. domain: 計算と印字行(純粋ロジック)
+- [x] 2. domain: 計算と印字行(純粋ロジック)
 - [x] 2.1 (P) 順算・逆算・判定の共通規則を作る
   - 容積割増が正の数のときだけ使う規則、練量が 0 より大きいバッチだけを使う規則、骨材だけに表面水率を使い空欄は 0% として扱う規則、〔A〕〔B〕の割る数(製造量 × 容積割増。どちらかが空または 0 以下なら空欄)、同じバッチの骨材ごとの補正量(各列の値の配列)を受けて足し合わせる関数(水の補正に使う。補正量の求め方は順算 `f × 率/100`、逆算 `q − s` で呼び出し側が決める)を、小さな関数として用意する
   - 順算・逆算・判定は、これらを共通で使う(同じ規則を二重に書かない)
@@ -111,7 +111,7 @@
   - _Depends: 2.8_
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
 
-- [ ] 2.10 印字行の表(ヘッダ・列見出し・警告・全体の合否つき)を組み立てる
+- [x] 2.10 印字行の表(ヘッダ・列見出し・警告・全体の合否つき)を組み立てる
   - 2.9 の行に、列の見出し(材料名とビン記号の 2 段)、ヘッダ(出荷日付、出荷No-枝番、伝票No、施工者名、現場名、呼び方、車番、製造量(小数 2 桁)、容積割増(小数 3 桁)、配合番号、発時刻、バッチごとの計量時刻)、警告、全体の合否を加えて、report-pdf がそのまま使える 1 伝票ぶんの表にする
   - 完了条件: ヘッダの各書式、列見出し(使われている材料の列だけ)、警告と全体の合否(不合格あり / すべて合格 / 判定なし)が表に入っていることを、テストで確認できる
   - _Boundary: domain/tanniryo (print-table)_
@@ -243,3 +243,4 @@
 - 2.7: `condition.ts` の公開関数と戻り値の形は design の condition.ts の節に反映済み(`validateCondition`、`validateJudgeSettings`、`parseCondition(params, defaults)`、`conditionToRaw`、`searchParamsToRaw`、`conditionToSearchParams`)。戻り値は `{ok:false, errors}` で、3.2 は `ActionFailure({kind:'validation', fieldErrors: errors})` で包む。`showKijun` は `1`/`0` で必ず併送する(4.2・5.1)
 - 2.8: `calculateTicket(input, settings)`。`header.mixNo` が null または空白のみなら「配合が見つからない」の failed、`bins` が空なら「ビンが無い」の failed(両方なら配合なしを優先)。3.1 は、対応する mixes が無い伝票の `mixNo` を null にし(ヘッダは LEFT JOIN で伝票を落とさない)、ビンは全件読む
 - 2.9: `print-rows.ts` は `buildPrintBlocks(result, options)`(2.10 は `PrintTable.blocks` にそのまま使う)と、平らにした `buildPrintRows`。`cells` の添字は `TicketResult.columns`(使われている列)の並びと同じで、2.10 の `PrintTable.columns` も同じ並びにする。書式化は `print-format.ts`。単位: kg/m3 は c d e f h i m 〔A〕〔B〕 q〜w、kg は j k n p、% は g のみ(値に `%` は付けない)、差・基準・合否は空。行の題 18 件は `print-rows.ts` に直書き(03 §3-6 と一致を確認済み)。d は指示値、なければ配合計画値を計量桁で出す。6.1 の突き合わせでは d 行も比べること
+- 2.10: `buildPrintTable(outcome, {showKijun})` は calculated の伝票だけを受ける(`CalculatedOutcome`)。計算できなかった伝票は 3.3 が `table: null` にして理由を見出しで出す。出荷日付は `yyyy/MM/dd`(03 §4-2)。警告は `PrintTable.warnings`(`TicketWarning[]`)のままで、文言は `warningLines(table)` で作る(4.1・4.3・report-pdf はこれを使う)
