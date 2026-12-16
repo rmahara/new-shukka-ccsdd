@@ -30,7 +30,7 @@
   - _Boundary: domain/shukka (messages)_
   - _Requirements: 1.3, 1.7, 2.3, 2.5, 4.2, 4.10, 5.4, 7.1, 7.4, 7.5, 8.3, 8.6, 8.8_
 
-- [ ] 1.5 出荷系のテスト用の共通の下ごしらえを用意する
+- [x] 1.5 出荷系のテスト用の共通の下ごしらえを用意する
   - 一時のデータベース(マイグレーション適用済み)、契約・配合・ビンのマスタ行、予定・伝票・バッチの行を、SQL で直接入れる補助関数、2 つの接続を同じ一時データベースに開く補助関数(待ち時間を短くした設定を選べる)を、テストから共有できる形で用意する。置き場所は、網羅率の対象外になる `tests/` の下にする
   - 補助関数は他の spec の本体コード(repo)を呼ばない(後続の並行タスクが、互いのデータの読み書きに依存しないようにするため)
   - 完了条件: 補助関数で作ったデータが外部キー付きで入ること、片方の接続が書き込み中のとき、もう片方の書き込みが待ち時間の後に「使用中」のエラーになることを、このタスクのテストで確認できる(同期のドライバのため、同時の実行ではなく、書き込み中の接続を 1 つ保持して確認する)
@@ -263,3 +263,4 @@
 
 - 1.2: `SHIP_NO_MAX`/`BRANCH_NO_MAX`/`BATCH_NO_MAX` は `keys.ts` が持つ。1.3(numbering)は再定義せず `./keys` から import すること。キー文字列のパーサーは先頭ゼロ・符号付きを拒否する(往復が厳密)。
 - 1.4: `shukkaMessages` のキー: planDuplicate(shipDate,{shipNo,branchNo}) / shipNoLimitReached(shipDate) / branchNoLimitReached(shipDate,shipNo) / planDeleteBlocked(ticketCount) / planNotFound / noPlansOnDay / ticketDeleteBlocked(batchCount) / ticketNotFound / ticketPlanMissing / noTicketsOnDay / batchNoDuplicate(batchNo,nextBatchNo) / dailyBatchSeqDuplicate(seq,usedByBatchKey) / batchTicketMissing / batchNotFound / allBinsBlank / weighRequired / settingRequired / surfaceWaterOnly / surfaceWaterNotAggregate。伝票・バッチの「登録しました」通知文は文言ファイルに無く、各 Editor(5.3/5.5)が `messages.registered` の関数で組み立てる。
+- 1.5: `tests/shukka-fixtures.ts` の補助関数: openTempDb / openTempDbPair(busy timeout 0〜50ms)/ seedContract / seedMix / seedBin / seedMixBinAmount / seedPlan / seedPlanInstructedAmount / seedTicket / seedBatchRow / seedShipmentChain。`shipment_plans` は UNIQUE(ship_date, contract_code, mix_no) なので、同じ日に複数の予定を作るテストは契約か配合を変えること。`seedTicket`/`seedBatchRow` は親を作らない(外部キーの検証のため)。
