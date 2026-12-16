@@ -26,8 +26,14 @@ export const masterMessages = {
   binDecimalsReduceWarning:
     'このビンは配合表単位量または動荷重で使われています。小数桁を減らしても、既存のデータの桁数は変更されません。変更してよろしいですか。',
   binDecimalsReduceDeclined: '小数桁を減らす変更は確認されなかったため、保存していません。',
-  binDeleteBlocked: (mixUnitCount: number, dynamicLoadCount: number): string =>
-    `このビンは配合表単位量が ${mixUnitCount} 件、動荷重が ${dynamicLoadCount} 件で使われているため削除できません。使わなくなったビンは『使用する』を外してください。`,
+  binDeleteBlocked: (
+    mixUnitCount: number,
+    dynamicLoadCount: number,
+    instructedCount: number = 0,
+  ): string => {
+    const instructed = instructedCount > 0 ? `、出荷指示配合値が ${instructedCount} 件` : '';
+    return `このビンは配合表単位量が ${mixUnitCount} 件、動荷重が ${dynamicLoadCount} 件${instructed}で使われているため削除できません。使わなくなったビンは『使用する』を外してください。`;
+  },
 
   // 配合
   mixDuplicate: 'その配合番号はすでに登録されています。一覧から選んでください。',

@@ -43,6 +43,13 @@ describe('ビンの文言', () => {
     expect(text).toContain('2');
     expect(text).toContain('7');
     expect(text).toContain('使用する');
+    expect(text).not.toContain('指示');
+  });
+
+  it('ビン削除拒否は出荷指示配合値の件数があれば、その件数も示す', () => {
+    const text = m.binDeleteBlocked(0, 0, 4);
+    expect(text).toContain('出荷指示配合値が 4 件');
+    expect(text).toContain('使用する');
   });
 });
 

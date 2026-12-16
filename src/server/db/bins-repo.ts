@@ -39,6 +39,7 @@ const SYMBOL_OWNER_SQL =
   'ORDER BY bin_no LIMIT 1';
 const COUNT_MIX_SQL = 'SELECT COUNT(*) AS c FROM mix_bin_amounts WHERE bin_no = ?';
 const COUNT_BATCH_SQL = 'SELECT COUNT(*) AS c FROM batch_records WHERE bin_no = ?';
+const COUNT_INSTRUCTED_SQL = 'SELECT COUNT(*) AS c FROM plan_instructed_amounts WHERE bin_no = ?';
 
 /** DB の行を画面・domain 共通の行にする。 */
 const toBinRow = (row: BinDbRow): BinRow => ({
@@ -112,9 +113,16 @@ export function findBinSymbolOwner(
   return row === undefined ? null : row.bin_no;
 }
 
-/** ビンを使っている配合表単位量・動荷重の行数。 */
-export function findBinUsage(db: Db, binNo: number): { mixRows: number; batchRows: number } {
+export interface BinUsage {
+  readonly mixRows: number;
+  readonly batchRows: number;
+  readonly instructedRows: number;
+}
+
+/** ビンを使っている配合表単位量・動荷重・出荷指示配合値の行数。 */
+export function findBinUsage(db: Db, binNo: number): BinUsage {
   const mix = db.prepare(COUNT_MIX_SQL).get(binNo) as CountRow;
   const batch = db.prepare(COUNT_BATCH_SQL).get(binNo) as CountRow;
-  return { mixRows: mix.c, batchRows: batch.c };
+  const instructed = db.prepare(COUNT_INSTRUCTED_SQL).get(binNo) as CountRow;
+  return { mixRows: mix.c, batchRows: batch.c, instructedRows: instructed.c };
 }

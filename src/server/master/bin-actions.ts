@@ -111,11 +111,11 @@ export function createBinActions(deps: ActionDeps) {
     schema: removeSchema,
     revalidate: REVALIDATE_PATHS,
     handler: (input, tx): null => {
-      const { mixRows, batchRows } = findBinUsage(tx, input.binNo);
-      if (mixRows > 0 || batchRows > 0) {
+      const { mixRows, batchRows, instructedRows } = findBinUsage(tx, input.binNo);
+      if (mixRows > 0 || batchRows > 0 || instructedRows > 0) {
         throw new ActionFailure({
           kind: 'reference',
-          message: masterMessages.binDeleteBlocked(mixRows, batchRows),
+          message: masterMessages.binDeleteBlocked(mixRows, batchRows, instructedRows),
         });
       }
       if (deleteBin(tx, input.binNo) === 0) throw new NotFoundError();

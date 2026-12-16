@@ -325,6 +325,22 @@ describe('ビンの登録と削除の処理', () => {
       expect(findBin(db, 4)).toBeDefined();
     });
 
+    it('出荷指示配合値だけで使われていても件数を示して reference で拒否する', async () => {
+      insertBin(db, row());
+      db.prepare(
+        "INSERT INTO shipment_plans (ship_date, ship_no, branch_no) VALUES ('2026-12-10', 1, 1)",
+      ).run();
+      db.prepare(
+        "INSERT INTO plan_instructed_amounts (ship_date, ship_no, branch_no, bin_no, instructed_amount) VALUES ('2026-12-10', 1, 1, 4, '100')",
+      ).run();
+      const result = await actions.remove(form({ binNo: '4' }));
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: masterMessages.binDeleteBlocked(0, 0, 1) },
+      });
+      expect(findBin(db, 4)).toBeDefined();
+    });
+
     it('すでに削除済みなら not_found(5.3, 11.3)', async () => {
       const result = await actions.remove(form({ binNo: '4' }));
       expect(result.ok).toBe(false);

@@ -68,6 +68,16 @@ describe('ビンのリポジトリ', () => {
     ).run(batchNo, binNo);
   };
 
+  /** 出荷指示配合値を 1 行入れる(親の予定も入れる)。 */
+  const insertInstructedAmount = (binNo: number): void => {
+    db.prepare(
+      "INSERT OR IGNORE INTO shipment_plans (ship_date, ship_no, branch_no) VALUES ('2026-12-10', 1, 1)",
+    ).run();
+    db.prepare(
+      "INSERT INTO plan_instructed_amounts (ship_date, ship_no, branch_no, bin_no, instructed_amount) VALUES ('2026-12-10', 1, 1, ?, '100')",
+    ).run(binNo);
+  };
+
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'shukka-bins-'));
     db = openDatabase(join(dir, 'app.db'));
@@ -174,18 +184,19 @@ describe('ビンのリポジトリ', () => {
     expect(findBinSymbolOwner(db, 'c1', null)).toBe(1);
   });
 
-  it('使用状況は配合表単位量と動荷重の行数をビンごとに数える', () => {
+  it('使用状況は配合表単位量・動荷重・出荷指示配合値の行数をビンごとに数える', () => {
     insertBin(db, fullRow);
     insertBin(db, { ...sparseRow, binNo: 3 });
-    expect(findBinUsage(db, 1)).toEqual({ mixRows: 0, batchRows: 0 });
+    expect(findBinUsage(db, 1)).toEqual({ mixRows: 0, batchRows: 0, instructedRows: 0 });
     insertMixAmount('M1', 1);
     insertMixAmount('M2', 1);
     insertMixAmount('M1', 3);
     insertBatchRecord(1, 1);
     insertBatchRecord(2, 1);
     insertBatchRecord(3, 1);
-    expect(findBinUsage(db, 1)).toEqual({ mixRows: 2, batchRows: 3 });
-    expect(findBinUsage(db, 3)).toEqual({ mixRows: 1, batchRows: 0 });
-    expect(findBinUsage(db, 99)).toEqual({ mixRows: 0, batchRows: 0 });
+    insertInstructedAmount(3);
+    expect(findBinUsage(db, 1)).toEqual({ mixRows: 2, batchRows: 3, instructedRows: 0 });
+    expect(findBinUsage(db, 3)).toEqual({ mixRows: 1, batchRows: 0, instructedRows: 1 });
+    expect(findBinUsage(db, 99)).toEqual({ mixRows: 0, batchRows: 0, instructedRows: 0 });
   });
 });
