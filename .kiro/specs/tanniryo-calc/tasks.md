@@ -78,7 +78,7 @@
   - _Depends: 2.1, 2.2_
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.9, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9_
 
-- [ ] 2.6 (P) 出荷No の比較と伝票の絞り込み・並びを作る
+- [x] 2.6 (P) 出荷No の比較と伝票の絞り込み・並びを作る
   - 出荷No の範囲の大小比較(短い方の桁数まで文字コード順で比べ、開始が終了より大きければ誤り)と、伝票のキー(出荷No 3 桁-枝番 2 桁-伝票No 2 桁以上のゼロ埋め)の先頭を指定された文字数だけ切り出す前方一致(開始以上かつ終了以下)を、出荷No の比較の唯一の持ち主として用意する。指定なし(空)は絞り込まない
   - 絞り込んだ伝票を、出荷日・出荷No・枝番・伝票No の順に並べる
   - 完了条件: 「002」が 002-xx-xx のすべて、「002-01」が 002-01-xx のすべて、開始のみ・終了のみ・両方指定、桁数が違う開始と終了(大小の誤りを含む)、並び順を、テストで確認できる
@@ -239,3 +239,4 @@
 - 2.3: `calculateForward(input, plan)` は使われている列ごとに `f`(列単位)と、バッチ番号をキーにした `ForwardBatchCell`(e g h i j k m)を返す。練量が使えないバッチ・容積割増が無効・指示値も計画値も無い列は全項目 null。水の g は null、骨材の g は表面水率(空は 0)。数値として読めない配合値は例外を投げる(呼び出し側 3.3 が伝票単位で捕まえる)
 - 2.4: `calculateBackward(input, plan)` は使われている列ごとに `w`(逆算した配合値)と、全バッチ番号をキーにした `BackwardBatchCell`(q r s t u v。使えないバッチ・計量値なしは全項目 null)を返す。水の補正は計量値のある骨材列だけを足す(ない骨材は 0)。表面水率が -100 だと割る数が 0 になる点は未対処(入力検証の範囲外)
 - 2.5: `calculateJudge(input, plan, settings)`(forward・backward は渡さない)。設定値計は入力の `setValue` のバッチ合計で、練量の条件は掛けない(03 §3-2)。計量値・設定値が数値として読めない文字列は例外(3.3 が伝票単位で捕まえる)。計の列の `width` は結果に出ている個別列の数。2.8 は `calculateJudge(input, plan, settings)` で呼ぶ
+- 2.6: `ticket-filter.ts` の公開関数は `compareShipNoRange(from,to)`(正なら開始>終了=誤り)、`matchesShipNoRange(key,from,to)`、`ticketKeyText(header)`、`filterTicketsByShipNo`、`sortTickets`(ジェネリック、新しい配列を返す)。2.7 は `compareShipNoRange(...) > 0` を shipNoRange の誤りにする。ゼロ埋めは既存の `formatPlanNo` を再利用
