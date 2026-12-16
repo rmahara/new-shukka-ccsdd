@@ -393,9 +393,17 @@ interface TanniryoCondition {
   readonly gosaDigits: 0 | 1 | 2;
   readonly showKijun: boolean;
 }
-function parseTanniryoCondition(raw: Record<string, string | undefined>): Result<TanniryoCondition>;
-function conditionToSearchParams(c: TanniryoCondition): URLSearchParams;
+// 実装(2.7)の公開関数。戻り値は ConditionResult<T> = { ok: true; value: T } | { ok: false; errors: ConditionErrors }
+function validateCondition(raw: RawCondition): ConditionResult<TanniryoCondition>;          // 全項目を検証(誤りは項目ごとにすべて返す)
+function validateJudgeSettings(raw: RawJudgeSettings): ConditionResult<JudgeSettingsValue>; // 基準 6 区分と差の桁だけ(保存用)
+function parseCondition(params: SearchParamsInput, defaults: RawCondition): ConditionResult<TanniryoCondition>; // 検索条件 → 検証済み条件
+function searchParamsToRaw(params: SearchParamsInput, defaults: RawCondition): RawCondition;
+function conditionToRaw(c: TanniryoCondition): RawCondition;
+function conditionToSearchParams(c: TanniryoCondition): URLSearchParams;                   // showKijun は '1' / '0'
 ```
+- `ConditionErrors` は項目キー(`ConditionFieldKey`)から文言への部分レコードで、foundation の `FieldErrors` にそのまま代入できる。保存の操作(3.2)は handler 内で `throw new ActionFailure({ kind: 'validation', fieldErrors: result.errors })` と包む
+- 範囲の誤りは「開始」の項目(`shipDateFrom`、`shipNoFrom`)に付ける
+- `showKijun`: HTML のチェックボックスはオフのとき値を送らない。検索条件を作る側(4.2 / 5.1)は `showKijun=0` を必ず併送するか `conditionToSearchParams` で URL を作る。検索条件に無いときは `defaults.showKijun` を使い、ページ(5.2)の既定値は false にする
 - 出荷No の形式: `^[0-9]{3}(-[0-9]{2,3}){0,2}$`(要件 1.6)。範囲: 短い方の桁数まで文字コード順で比べ、開始 > 終了は誤り(1.9)
 - 誤りは項目ごとの `fieldErrors` にすべて入れる(1.12)。キー: `shipDateFrom` `shipDateTo` `shipNoFrom` `shipNoTo` `kijun1`〜`kijun6` `gosaDigits`
 - 判定基準の文言は「合否判定基準(区分名)は 0 以上の数値を入力してください。」(1.10)。区分名は `materialName`
