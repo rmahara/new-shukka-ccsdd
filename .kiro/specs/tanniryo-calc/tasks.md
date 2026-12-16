@@ -94,7 +94,7 @@
   - _Depends: 1.2, 2.6_
   - _Requirements: 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12_
 
-- [ ] 2.8 1 伝票の計算の入口を作る
+- [x] 2.8 1 伝票の計算の入口を作る
   - 列の割り当て、順算、逆算、判定を組み合わせて、伝票 1 件の結果を返す。配合が見つからない、またはビンが 1 件も無い伝票だけを「計算できない」(理由つき)にする。それ以外の想定外(数値として読めない保存値など)は例外のまま投げ、握りつぶさない(呼び出し側が伝票単位で捕まえてログに残す。3.3)
   - 入力を変更せず、同じ入力から必ず同じ結果を返す
   - 完了条件: 計算できない 2 条件、通常の伝票の結果の構成(列・警告・全体の合否)、同じ入力の繰り返しで結果が一致すること、入力が書き換わらないこと、不正な数値で例外が投げられること、を、テストで確認できる
@@ -241,3 +241,4 @@
 - 2.5: `calculateJudge(input, plan, settings)`(forward・backward は渡さない)。設定値計は入力の `setValue` のバッチ合計で、練量の条件は掛けない(03 §3-2)。計量値・設定値が数値として読めない文字列は例外(3.3 が伝票単位で捕まえる)。計の列の `width` は結果に出ている個別列の数。2.8 は `calculateJudge(input, plan, settings)` で呼ぶ
 - 2.6: `ticket-filter.ts` の公開関数は `compareShipNoRange(from,to)`(正なら開始>終了=誤り)、`matchesShipNoRange(key,from,to)`、`ticketKeyText(header)`、`filterTicketsByShipNo`、`sortTickets`(ジェネリック、新しい配列を返す)。2.7 は `compareShipNoRange(...) > 0` を shipNoRange の誤りにする。ゼロ埋めは既存の `formatPlanNo` を再利用
 - 2.7: `condition.ts` の公開関数と戻り値の形は design の condition.ts の節に反映済み(`validateCondition`、`validateJudgeSettings`、`parseCondition(params, defaults)`、`conditionToRaw`、`searchParamsToRaw`、`conditionToSearchParams`)。戻り値は `{ok:false, errors}` で、3.2 は `ActionFailure({kind:'validation', fieldErrors: errors})` で包む。`showKijun` は `1`/`0` で必ず併送する(4.2・5.1)
+- 2.8: `calculateTicket(input, settings)`。`header.mixNo` が null または空白のみなら「配合が見つからない」の failed、`bins` が空なら「ビンが無い」の failed(両方なら配合なしを優先)。3.1 は、対応する mixes が無い伝票の `mixNo` を null にし(ヘッダは LEFT JOIN で伝票を落とさない)、ビンは全件読む
