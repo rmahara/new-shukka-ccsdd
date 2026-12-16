@@ -90,7 +90,7 @@
   - _Depends: 1.2, 1.3, 1.5, 2.2_
   - _Requirements: 4.1, 4.3, 4.8, 4.9, 5.4, 5.5, 6.2, 6.3, 10.3_
 
-- [ ] 3.3 (P) バッチの読み取りを作る
+- [x] 3.3 (P) バッチの読み取りを作る
   - 出荷日のバッチの一覧(計量時刻(空を先頭)→ 当日累計バッチ数 → 出荷No → 枝番 → 伝票No → バッチ数。ヘッダの値はバッチの中でビン番号が最小の行から取る)と、出荷日のバッチごとの明細の取得を用意する
   - 表示するビン(使用中のビンと、そのバッチに登録済みのビン)、伝票ごとの次のバッチ数と出荷日の次の当日累計バッチ数の目安、別のバッチが使っている当日累計バッチ数の検索、バッチの存在確認を用意する。画面へ渡す側が単純なオブジェクトに直せるよう、結果は一覧・配列で返す
   - 完了条件: 並び順、バッチごとに 1 行になること、未使用ビンでも登録済みなら表示対象に出ること、次の番号の目安、当日累計バッチ数の検索(自分自身を除く)を、一時 DB のテストで確認できる
@@ -270,3 +270,4 @@
 - 2.4: `batch-details.ts` は `validateBatchDetails(bins, rows, stored?)` が `Result<readonly ValidBatchDetail[]>`(AppError validation。`error.fieldErrors` のキーは `<binNo>.setValue` / `<binNo>.measuredValue` / `<binNo>.surfaceWaterRate` / `<binNo>.binNo` / `rows`。`ROWS_ERROR_KEY` を export)を返す。`allowsSurfaceWater(kind)`(4・5)、`detailDisplayDigits(bin, storedValue)`(`displayDigits` の薄いラッパー)。画面(5.4)は未知のキーも行単位か一覧の要約で表示すること。vitest の worker 終了時に「Timeout terminating forks worker」が稀に出るが終了コードは 0。
 - 3.1: `plans-repo.ts`(`PlanFields`/`PlanEditableFields` を repo で定義)。siteName は `contracts.site_name`、callName は `mixes.nominal_name`(LEFT JOIN、無ければ null)。`shipment_plans` の契約・配合・数量・開始時刻は DB 上 nullable で、repo は NULL を空文字に直して返す。`deletePlan` は repo 内でトランザクションを張らない: **4.2 は必ず `runInTransaction` の中で呼び、伝票ありの FK 拒否時に指示配合値の削除が残らない(ロールバックされる)ことをテストで確認すること。**
 - 3.2: `tickets-repo.ts` の関数名: `findPlanSource(db, planKey): {contractCode, mixNo} | "none"`(4.3 が保存の中で最初に呼ぶ)、`findTicket(db, ticketKey): TicketKey | "none"`(4.4 が使う)、`NONE`、`insertTicketFromPlan`(予定が無いと素の Error を投げるので、必ず `findPlanSource` の後に同じトランザクションで呼ぶ)、`nextTicketNumbers`(`byPlan` は Map。その日の全予定を含み、伝票が無い予定は 1)、`nextTicketSeqOfPlan`、`nextDailyTicketSeq`、`countBatchesOfTicket`(DISTINCT batch_no)、`deleteTicket`(トランザクションなし)。`TicketRow.dailyTicketSeq` は DB の NULL を 0 で返す(6.x で 0 を空欄表示にするか判断)。
+- 3.3: `batches-repo.ts`(読み取りのみ。3.4 が書き込みを同じファイルに追記)。関数: `listBatchesOfDate`、`loadBatchDetailsOfDate`(Map: batchKeyToString → BatchDetailStored[])、`listDetailBins`(使用中 + そのバッチの登録済み。ラベルは `ビン{n} {材料名 ?? 記号}`)、`nextBatchNumbers`(`{byTicket: Map(ticketKeyToString→次のバッチ数), dailySeq}`)、`findDailySeqOwner`(自分を除く。NULL は一致しない)、`batchExists`。`BatchRow.dailyBatchSeq` は DB の NULL を 0 で返す(6.x で空欄表示にするか判断)。6.3 が Map を単純なオブジェクトに直す。ファイル別網羅率は 3.4 の後に判定。
