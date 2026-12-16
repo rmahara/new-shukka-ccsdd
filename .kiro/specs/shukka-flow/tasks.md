@@ -189,7 +189,7 @@
   - _Depends: 2.4_
   - _Requirements: 8.1, 8.4, 8.7, 8.11, 8.13_
 
-- [ ] 5.5 バッチの入力画面を作る
+- [x] 5.5 バッチの入力画面を作る
   - 新規では、その日の伝票から選び、バッチ数と当日累計バッチ数の初期値(次の番号の目安)を表示して、どちらも変更できるようにする。更新では伝票とバッチ数を読み取り専用にし、当日累計バッチ数は変更できる
   - 計量時刻・練量の入力と、明細の入力表を組み合わせて、明細を JSON 文字列として送る。その日の伝票が 1 件もなければ案内を出す。削除の確認の既定は「いいえ」
   - 一覧は、バッチごとに 1 行で、当日累計バッチ数、計量時刻、出荷No-枝番、伝票No、バッチ数、練量を表示し、行を選ぶと入力欄と明細に反映する
@@ -282,3 +282,4 @@
 - 5.2: `PlanEditor` の props は `rows: PlanRow[]`、`shipDate`(新規フォームの初期値)、`contractOptions`/`mixOptions`、`register`、`remove`、`onClose`。登録後に更新状態へ移るとき採番結果を ref(`lastOutcome`)に持つ(レビュー済み・誤った予定を更新/削除する経路は無い)。出荷日は `type="date"` ではなくテキスト入力。登録確認の文言は Editor の既定。通知は `登録しました。出荷No-枝番: 001-01`。**5.3/5.5 も同じ作りに揃えること。**未テスト(後で足してよい): 登録直後の削除、別の行を選んで戻る、登録後の 新規。
 - 5.3: `TicketEditor` の props は PlanEditor と同じ作り(`context: TicketFormContext`、`rows`、`register`、`remove`、`onClose`)。日付は `ShukkaDateField`(input)を内蔵。予定が 1 件も無く伝票も無い日は Editor を出さず、案内(`noPlansOnDay`)と 閉じる だけを出す。レビュー指摘(新規登録直後に 契約・配合 が空欄になる)は修正済みで、登録後に values が空なら選択中の予定から補う。
 - 5.4: `BatchDetailsTable` は制御コンポーネント(props: `bins`、`values: readonly BatchDetailInput[]`、`errors`、`onChange(values)`。`stored` prop は無い)。**5.5 は初期値を `initialDetailValues(bins, stored)`(保存済み値を表示桁まで 0 埋め・丸めない)で作り、同じ `stored` を `validateBatchDetails(bins, stored, inputs)` にも渡すこと。**onChange は表示中の全ビンぶんの配列を返す(空のビンは空行)。表面水率の入力欄は骨材以外では読み取り専用(灰色)。エラーのキー `<binNo>.*` は行ごと、`rows`・未知のキー・表示していないビンのエラーは表の上の要約に出る。
+- 5.5: `BatchEditor` の props は `context: BatchFormContext`、`rows: readonly BatchRow[]`、`detailsByBatch: Record<batchKeyToString, BatchDetailStored[]>`、`binsByBatch: Record<batchKeyToString | NEW_BATCH_BINS_KEY("new"), BatchDetailBin[]>`(`NEW_BATCH_BINS_KEY` は BatchEditor.tsx から export)、`register`、`remove`、`onClose`。**6.3 のページは、新規用の表示ビン(使用中のみ)を "new" キーに、既存バッチごとの表示ビン(使用中+登録済み)をそのバッチのキーに入れて渡すこと。**Map は渡せないので Record に直す。登録・更新の FormData は mode、dailyBatchSeq、batchNo、weighTime、batchVolume、`rows`(全ビンぶんの `{binNo,setValue,measuredValue,surfaceWaterRate}` の JSON。空のビンも含む)、ticketKey(new)/batchKey(update)。未テスト(任意): 明細が全ビン空欄のときの `rows` 要約表示。
