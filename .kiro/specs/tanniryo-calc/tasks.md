@@ -8,7 +8,7 @@
   - _Boundary: domain/tanniryo (types)_
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 10.10, 11.2_
 
-- [ ] 1.2 固定文言と計算式の説明を用意する
+- [x] 1.2 固定文言と計算式の説明を用意する
   - 条件の項目別エラー(出荷No の形式と入力例、日付・出荷No の範囲、判定基準 `合否判定基準(区分名)は 0 以上の数値を入力してください。`、差の桁)、`条件に合う出荷実績がありません。`、基準 0 の注意、保存したことの通知、警告(対象外のビン・あふれたビンの表示)、計算できない理由(配合が見つからない、ビンが 1 件も無い、データを読み取れない)を用意する
   - 計算式の説明 22 行(c d e f g h i j k m n p 〔A〕〔B〕 差 q r s t u v w)を、`03` §3 の式から書き起こして定数にする。文面は現行と同一にしない(設計の「仕様に無い境界の扱い」6)
   - 後続のタスクは文言のファイルを編集しない(足りない文言が見つかったら、そのタスクはブロックとして報告し、1.2 の範囲として追記する)
@@ -231,3 +231,4 @@
 ## Implementation Notes
 
 - 1.1: `src/domain/tanniryo/types.ts` に、列の並びの定数(`COLUMN_COUNT`、`COLUMN_KINDS`、`AGGREGATE_COLUMN_INDEX`)、`ColumnPlan`、`PrintRowId`(24 件)、条件の項目キー(`CONDITION_FIELD_KEYS`)を置いた。2.2 は列の並びを再定義せず、この定数を使う。丸め済みの計算値は `Decimal | null`、入力と基準は `DecimalText | null`。`TicketResult` は `batches` と `gosaDigits` を持つ(2.10 が使う)。`AggregateResult` に計量桁は無く、計の〔A〕〔B〕の桁は個別列の `ColumnResult.keta` から取る
+- 1.2: 文言は `tanniryoMessages`(`kijunInvalid(kind)`、`shipDateFormat`、`shipDateRange`、`shipNoFormat`、`shipNoRange`、`gosaDigitsInvalid`、`noTickets`、`zeroKijunNotice`、`saved`、`warningText(warning)`、`failedMixNotFound`、`failedNoBins`、`failedUnreadable`)。設計の `noTicketsMessage` は `noTickets` にした。計算式の説明 `FORMULA_LINES` の記号は文字列(`〔A〕` `〔B〕` `差` を含む)
