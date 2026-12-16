@@ -74,7 +74,7 @@
   - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.11, 8.13_
 
 - [ ] 3. server/db: 出荷系のデータの読み書き
-- [ ] 3.1 (P) 予定のデータの読み書きを作る
+- [x] 3.1 (P) 予定のデータの読み書きを作る
   - 予定のある出荷日(新しい順)、出荷日の予定(出荷No・枝番の順、現場名・呼び方は結合して付ける。マスタに見つからなくても行を落とさない)、その日の番号の一覧、同日・同契約・同配合の予定の検索を用意する
   - 予定の追加・更新(数量・開始時刻・備考のみ)・削除(指示配合値を先に削除)と、予定ごとの伝票の件数を用意する
   - 完了条件: 並び順、マスタ欠落時の空欄、更新で他の項目が変わらないこと、削除で指示配合値も消えること、伝票がある予定の削除が外部キーで拒否されることを、一時 DB のテストで確認できる
@@ -268,3 +268,4 @@
 - 2.2: `ticket.ts` のフィールド名は設計・DB 列に合わせ `vehicleNo`/`producedQuantity`/`departureTime`。`ticketSchema` は planKey(new)または ticketKey(update)の文字列を受け、検査後は `PlanKey`/`TicketKey` オブジェクトに解析済み(他方は null)。型: `TicketRow`(TicketKey + contractCode, mixNo, vehicleNo, producedQuantity, departureTime, dailyTicketSeq, siteName|null, callName|null)、`TicketRegisterOutcome`({planKey, ticketSeq, dailyTicketSeq})、`TicketPlanOption`({planKey 文字列, planNo, contractCode, mixNo, siteName, callName, nextTicketSeq})、`TicketFormContext`({date, plans, nextDailyTicketSeq})。repo の `nextTicketNumbers` の Map は 6.2 でこの形に直す。`planNo` は keys.ts の `formatPlanNo` で作ること。
 - 2.3: `batch.ts` は `batchHeaderSchema`(new は ticketKey、update は batchKey の文字列を受け解析済みオブジェクトにする。dailyBatchSeq/batchNo は数値で出力)・`shouldCheckDailySeq`・`BatchRow`(BatchKey + dailyBatchSeq, weighTime|null, batchVolume|null など)・`BatchRegisterOutcome`・`BatchTicketOption`・`BatchFormContext`・`toBatchRow`。**4.4 への申し送り: 更新ではバッチ数を `batchKey` からだけ取り、`input.batchNo` は使わない(画面では読み取り専用。テストで固定すること)。** 3.4 が `BatchHeaderValues` 型を定義する。3.3 は未登録ヘッダでも `dailyBatchSeq` が null にならないことを確認すること。
 - 2.4: `batch-details.ts` は `validateBatchDetails(bins, rows, stored?)` が `Result<readonly ValidBatchDetail[]>`(AppError validation。`error.fieldErrors` のキーは `<binNo>.setValue` / `<binNo>.measuredValue` / `<binNo>.surfaceWaterRate` / `<binNo>.binNo` / `rows`。`ROWS_ERROR_KEY` を export)を返す。`allowsSurfaceWater(kind)`(4・5)、`detailDisplayDigits(bin, storedValue)`(`displayDigits` の薄いラッパー)。画面(5.4)は未知のキーも行単位か一覧の要約で表示すること。vitest の worker 終了時に「Timeout terminating forks worker」が稀に出るが終了コードは 0。
+- 3.1: `plans-repo.ts`(`PlanFields`/`PlanEditableFields` を repo で定義)。siteName は `contracts.site_name`、callName は `mixes.nominal_name`(LEFT JOIN、無ければ null)。`shipment_plans` の契約・配合・数量・開始時刻は DB 上 nullable で、repo は NULL を空文字に直して返す。`deletePlan` は repo 内でトランザクションを張らない: **4.2 は必ず `runInTransaction` の中で呼び、伝票ありの FK 拒否時に指示配合値の削除が残らない(ロールバックされる)ことをテストで確認すること。**
