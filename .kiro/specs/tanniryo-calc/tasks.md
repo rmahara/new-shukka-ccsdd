@@ -150,8 +150,8 @@
   - _Depends: 1.1_
   - _Requirements: 10.8, 11.1, 11.3_
 
-- [ ] 4.2 (P) 出力条件の入力欄を作る
-  - 出荷日・出荷No の範囲、判定基準 6 区分、差の桁、「基準を印字する」、「保存」と「結果を表示」のボタンを持つ。初期値は渡された値を表示する。会社名・工場名の欄は作らない。「基準を印字する」はオフのとき値が送られないので、`showKijun=0` を必ず併送する(オンは `1`)
+- [x] 4.2 (P) 出力条件の入力欄を作る
+  - 出荷日・出荷No の範囲、判定基準 6 区分、差の桁、「基準を印字する」、「保存」と「結果を表示」のボタンを持つ。初期値は渡された値を表示する。会社名・工場名の欄は作らない。チェックの状態は `RawCondition.showKijun`(boolean)として「保存」「結果を表示」の両方に渡す(オフでも `false` が渡り、値が欠けない)。URL 化は 5.1 が行う
   - いずれかの区分の基準が 0 のとき、不合格になりやすい注意を常に表示する。誤りは項目の位置に表示する(項目別エラーの表示部品を使う)。保存の結果(保存したことの通知、または項目別の誤り)を、渡された結果から表示する
   - 完了条件: 初期値の表示、基準 0 の注意の表示と非表示、項目別の誤りの表示、保存したことの通知の表示、2 つのボタンが渡された関数を呼ぶこと、会社名の欄が無いことを、部品のテストで確認できる
   - _Boundary: ui/tanniryo (ConditionForm)_
@@ -167,7 +167,7 @@
 
 - [ ] 5. app: 画面の結線とメニュー
 - [ ] 5.1 画面の包みと保存の入口を作る
-  - 出力条件の入力欄と結果の確認表示を並べるクライアントの薄い包み(Screen)と、保存の入口(Server Action を呼ぶだけの薄い関数)を作る。「結果を表示」は入力値を検索条件にして画面を読み込み直し(保存しない)、「保存」は保存の操作を呼んで結果(保存したことの通知・項目別の誤り)を入力欄に渡す。「閉じる」はメニューへ戻る
+  - 出力条件の入力欄と結果の確認表示を並べるクライアントの薄い包み(Screen)と、保存の入口(Server Action を呼ぶだけの薄い関数)を作る。「結果を表示」は入力値を検索条件にして画面を読み込み直し(保存しない)。検索条件は `RawCondition` から作る(誤った入力でも URL にしてサーバー側の検証で項目別エラーを出すため、`validateCondition` を通さない)。そのための `RawCondition` → 検索条件の関数が `condition.ts` に無ければ、このタスクで `condition.ts` に `rawToSearchParams` を足す(`showKijun` は `1`/`0` で必ず出す)。入力欄(ConditionForm)には、元の検索条件の文字列を `key` に渡し、ブラウザの戻る・進むで画面と URL がずれないようにする、「保存」は保存の操作を呼んで結果(保存したことの通知・項目別の誤り)を入力欄に渡す。「閉じる」はメニューへ戻る
   - 完了条件: 「保存」で正しい入力のとき通知が出ること、誤りのとき項目別の誤りが出ること、「結果を表示」が保存の操作を呼ばず検索条件つきの遷移になること、「閉じる」でメニューへ戻ることを、画面部品のテスト(保存の操作は差し替える)で確認できる
   - _Boundary: app/report/tanniryo (actions, Screen)_
   - _Depends: 3.2, 4.2, 4.3_
@@ -248,3 +248,4 @@
 - 3.2: `src/server/tanniryo/condition-actions.ts` の `conditionActions.saveJudgeSettings`(`createConditionActions`)。成功値は `{ saved: true }`(5.1 は通知に `tanniryoMessages.saved` を出す)、失敗は `{kind:'validation', fieldErrors}`。`'use server'` は 5.1 の `app/report/tanniryo/actions.ts` に付け、`conditionActions.saveJudgeSettings` を呼ぶ薄い async 関数にする(`bin-actions.ts` の流儀)。`revalidate` は指定していない(結果ページは GET で再取得)。途中失敗の巻き戻しは `defineAction` の BEGIN IMMEDIATE に任せている(手動確認済み)
 - 3.3: `buildResults(db, condition, deps?)` は `BuildResult`(`{kind:'empty'}` か `{kind:'ok', tickets: TicketResultEntry[]}`、各 `{outcome, table | null}`)を返す。型は `domain/tanniryo/types.ts` にある(4.3 ResultView は ui 層なので domain の型を使う)。判定基準・差の桁は条件の値だけで決まり settings は読まない。想定外の失敗は伝票単位で `failedUnreadable` にして、伝票キーと原因だけをログに出す(`logUnexpected` は requestId 必須のため使わず、専用の出力にした)
 - 4.1: `PrintTableView`(Server Component、`'use client'` なし)は `PrintTable` を受け、警告・全体の合否のまとめは出さない(4.3 の担当)。不合格は文字・枠線(`data-failed`)で示す。ブロック題は「順算」「判定」「逆算」、バッチ行の見出しは `容積保証 バッチN`、計量時刻は `計量時刻 バッチN`
+- 4.2 の判断: `RawCondition.showKijun` は boolean なので、部品はチェックの状態をそのまま渡す(2.7 の「`showKijun` は 1/0 で必ず併送」は 5.1 の URL 化で満たす)。入力値は `initial` を最初に受け取ったときだけ保持するので、5.1 は `key={検索条件の文字列}` で作り直す
