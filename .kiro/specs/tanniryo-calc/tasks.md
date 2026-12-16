@@ -197,7 +197,7 @@
   - _Depends: 1.3, 1.4, 2.10_
   - _Requirements: 12.1, 12.2_
 
-- [ ] 6.2 不一致の報告の形(伝票・行・列)を確認する
+- [x] 6.2 不一致の報告の形(伝票・行・列)を確認する
   - 6.1 の比較関数(補助ファイル)に、わざと誤った値を渡した入力で、不一致が「伝票キー・行 ID・列」つきで報告されて失敗することを、単体テストで確認する(手動の確認にしない)
   - 完了条件: 誤った値を渡したときの失敗メッセージに、伝票キー・行 ID・列が含まれることを、再実行できるテストで確認できる
   - _Boundary: tests (characterization)_
@@ -254,3 +254,4 @@
 - 5.2: `src/app/report/tanniryo/page.tsx`(`force-dynamic`、`h1` + `TanniryoScreen`、結果は `children`)。「検索条件なし」は `CONDITION_FIELD_KEYS` と `showKijun` のいずれのキーも無いとき(page 内の `hasSearchCondition`)。空文字だけのキー(例 `?shipNoFrom=`)は「条件あり」(他の項目は defaults)。`searchKey` は既知のキーだけをキー名昇順で作る。`npm run build` は成功(`/report/tanniryo` は動的ルート)
 - 5.3: トップの「帳票」の枠のリンク名は 5.2 の `h1` と同じ「単位量計算」(「単位量計量印字記録」は成果物の名前で、印字記録の出力は report-pdf の担当)。後続 spec は `REPORT_LINKS` に要素を足す
 - 6.1: `tests/tanniryo-compare.ts`(`compareCells`・`compareTicketResult`・`formatMismatch(es)`・`structureMismatches`)と `tests/tanniryo-characterization.test.ts`。サンプル 36 伝票×4 設定が別実装と全行・全列で一致。骨材の計は計の列座標(7・11)に変換して比べ、区分内の 2 列目以降の重複印字と colSpan も検査する(6.2 は `compareCells` に誤った印字行を渡して確認する)。「製造量が正で容積割増が 0 以下」の扱いを design の境界 11 に追記
+- 6.2: `tests/tanniryo-mismatch-report.test.ts`。誤った入力で、伝票キー・行 ID・バッチ・列(骨材の計は列 7・11)が報告に入ること、件数と 20 件での打ち切り(`ほか N 件`)、構造の不一致(重複印字・幅・結合側の値)を直書きの期待値で固定
