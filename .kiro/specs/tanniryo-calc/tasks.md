@@ -119,7 +119,7 @@
   - _Requirements: 10.10, 11.2_
 
 - [ ] 3. server: 読み込み・結果の組み立て・保存
-- [ ] 3.1 (P) 計算の入力を出荷日の範囲で一括して読み込む
+- [x] 3.1 (P) 計算の入力を出荷日の範囲で一括して読み込む
   - 実績の最小・最大の出荷日(実績が無ければ「無し」)を返す関数と、出荷日の範囲の伝票ごとの入力(契約・配合を結合したヘッダ、全ビン、配合計画値(空の行は含めない)、出荷指示配合値(値のある行だけ)、バッチごとの動荷重(練量と計量時刻はバッチの先頭行から))を作る関数を用意する。問い合わせは範囲に対して各 1 回で、1 つの読み取りの中で行う。並びは出荷日・出荷No・枝番・伝票No。読み取りだけで、書き込み関数を呼ばない
   - 完了条件: 一時 DB のサンプルで、範囲の抽出、並び、指示値・配合計画値の取り込み、空の行の除外、バッチの練量・時刻、最小・最大の出荷日(実績なしを含む)を、テストで確認できる。本番の読み込みの出力が、サンプルの SQL から独立に組み立てた入力(1.3 の補助)と一致することも確認する
   - _Boundary: server/db (tanniryo-repo)_
@@ -244,3 +244,4 @@
 - 2.8: `calculateTicket(input, settings)`。`header.mixNo` が null または空白のみなら「配合が見つからない」の failed、`bins` が空なら「ビンが無い」の failed(両方なら配合なしを優先)。3.1 は、対応する mixes が無い伝票の `mixNo` を null にし(ヘッダは LEFT JOIN で伝票を落とさない)、ビンは全件読む
 - 2.9: `print-rows.ts` は `buildPrintBlocks(result, options)`(2.10 は `PrintTable.blocks` にそのまま使う)と、平らにした `buildPrintRows`。`cells` の添字は `TicketResult.columns`(使われている列)の並びと同じで、2.10 の `PrintTable.columns` も同じ並びにする。書式化は `print-format.ts`。単位: kg/m3 は c d e f h i m 〔A〕〔B〕 q〜w、kg は j k n p、% は g のみ(値に `%` は付けない)、差・基準・合否は空。行の題 18 件は `print-rows.ts` に直書き(03 §3-6 と一致を確認済み)。d は指示値、なければ配合計画値を計量桁で出す。6.1 の突き合わせでは d 行も比べること
 - 2.10: `buildPrintTable(outcome, {showKijun})` は calculated の伝票だけを受ける(`CalculatedOutcome`)。計算できなかった伝票は 3.3 が `table: null` にして理由を見出しで出す。出荷日付は `yyyy/MM/dd`(03 §4-2)。警告は `PrintTable.warnings`(`TicketWarning[]`)のままで、文言は `warningLines(table)` で作る(4.1・4.3・report-pdf はこれを使う)
+- 3.1: `tanniryo-repo.ts` は `readShipDateBounds(db)`(`{min,max} | null`)と `loadTanniryoInputs(db, from, to)`(5 つの SELECT を各 1 回、読み取りトランザクション内)。名前は design に合わせた(`findShipDateBounds` ではない)。`mixNo` は `shipment_tickets.mix_no` が NULL/空白のときだけ null(FK があるため、存在しない配合を指すことは通常ない)。DecimalText は repo 内の `toDecimalOrNull` で無検証に型を付ける(数値として読めない保存値は例外にせず、計算側が例外を投げて 3.3 が伝票単位で捕まえる)
