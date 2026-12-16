@@ -102,7 +102,7 @@
   - _Depends: 1.2, 2.3, 2.4, 2.5_
   - _Requirements: 4.6, 12.3_
 
-- [ ] 2.9 計算結果を印字行(3 ブロックの行)にする
+- [x] 2.9 計算結果を印字行(3 ブロックの行)にする
   - 順算(c d e f g h i j k m)、判定(〔A〕 n p 〔B〕 差 基準 合否)、逆算(q r s t u v w)の行を、決められた並びで作る。バッチごとの行(e、g〜k、m、n、q〜v)はバッチ番号の昇順で 1 バッチ 1 行。バッチが 0 件ならバッチごとの行は出さない
   - 桁と書式: 途中の値は 4 桁、c d f k n p t v w は列の計量桁、〔A〕〔B〕と m は計量桁+1 桁、表面水率は 1 桁の `%`。差は `+1%` `0%` `-1%`(桁は差の桁)、基準は `±{末尾の 0 を除いた値}%`(小数は最大 12 桁)、合否は「合格」「不合格」。単位は `kg/m3` `kg` `%`
   - 骨材の〔A〕〔B〕・差・基準・合否は、区分内の最初の列に計の値を入れ、区分の幅で結合する(他の列は結合された側。列が 1 つなら幅 1)。基準を印字しない指定では基準の行を除く。不合格のセルには印を付ける
@@ -242,3 +242,4 @@
 - 2.6: `ticket-filter.ts` の公開関数は `compareShipNoRange(from,to)`(正なら開始>終了=誤り)、`matchesShipNoRange(key,from,to)`、`ticketKeyText(header)`、`filterTicketsByShipNo`、`sortTickets`(ジェネリック、新しい配列を返す)。2.7 は `compareShipNoRange(...) > 0` を shipNoRange の誤りにする。ゼロ埋めは既存の `formatPlanNo` を再利用
 - 2.7: `condition.ts` の公開関数と戻り値の形は design の condition.ts の節に反映済み(`validateCondition`、`validateJudgeSettings`、`parseCondition(params, defaults)`、`conditionToRaw`、`searchParamsToRaw`、`conditionToSearchParams`)。戻り値は `{ok:false, errors}` で、3.2 は `ActionFailure({kind:'validation', fieldErrors: errors})` で包む。`showKijun` は `1`/`0` で必ず併送する(4.2・5.1)
 - 2.8: `calculateTicket(input, settings)`。`header.mixNo` が null または空白のみなら「配合が見つからない」の failed、`bins` が空なら「ビンが無い」の failed(両方なら配合なしを優先)。3.1 は、対応する mixes が無い伝票の `mixNo` を null にし(ヘッダは LEFT JOIN で伝票を落とさない)、ビンは全件読む
+- 2.9: `print-rows.ts` は `buildPrintBlocks(result, options)`(2.10 は `PrintTable.blocks` にそのまま使う)と、平らにした `buildPrintRows`。`cells` の添字は `TicketResult.columns`(使われている列)の並びと同じで、2.10 の `PrintTable.columns` も同じ並びにする。書式化は `print-format.ts`。単位: kg/m3 は c d e f h i m 〔A〕〔B〕 q〜w、kg は j k n p、% は g のみ(値に `%` は付けない)、差・基準・合否は空。行の題 18 件は `print-rows.ts` に直書き(03 §3-6 と一致を確認済み)。d は指示値、なければ配合計画値を計量桁で出す。6.1 の突き合わせでは d 行も比べること
