@@ -7,14 +7,21 @@ import {
 import { validateBatchDetails, type BatchDetailInput } from '@/domain/shukka/batch-details';
 import {
   batchKeyToString,
+  parseBatchKey,
   ticketKeyToString,
   type BatchKey,
   type TicketKey,
 } from '@/domain/shukka/keys';
 import { shukkaMessages } from '@/domain/shukka/messages';
-import { ActionFailure, createAction, type ActionDeps } from '@/server/actions/define-action';
+import {
+  ActionFailure,
+  NotFoundError,
+  createAction,
+  type ActionDeps,
+} from '@/server/actions/define-action';
 import {
   batchExists,
+  deleteBatch,
   findDailySeqOwner,
   listBatchesOfDate,
   listDetailBins,
@@ -27,6 +34,7 @@ import { NONE, findTicket } from '@/server/db/tickets-repo';
 
 const REVALIDATE_PATHS = ['/shukka/batches'] as const;
 const ROWS_FORMAT_ERROR = '明細の形式が正しくありません。';
+const BATCH_KEY_ERROR = '削除するバッチを指定してください。';
 const FIRST_BATCH_NO = 1;
 
 const detailRowSchema = z.object({
@@ -56,6 +64,18 @@ const rowsSchema = z.object({
 });
 
 const registerSchema = z.intersection(batchHeaderSchema, rowsSchema);
+
+/** 削除の入力。FormData の `batchKey`(バッチのキー文字列)。検査後は BatchKey オブジェクト。 */
+const removeSchema = z.object({
+  batchKey: z
+    .string()
+    .trim()
+    .transform((text, ctx) => {
+      const key = parseBatchKey(text);
+      if (key === null) ctx.addIssue({ code: 'custom', message: BATCH_KEY_ERROR });
+      return key ?? z.NEVER;
+    }),
+});
 
 const ticketOf = (key: BatchKey): TicketKey => ({
   shipDate: key.shipDate,
@@ -154,7 +174,18 @@ export function createBatchActions(deps: ActionDeps) {
     },
   });
 
-  return { register };
+  const remove = defineAction({
+    name: 'deleteBatch',
+    schema: removeSchema,
+    revalidate: REVALIDATE_PATHS,
+    handler: (input, tx): null => {
+      // 伝票側の参照確認も番号の振り直しもしない(9.4, 9.5)。0 件なら他の利用者が削除済み
+      if (deleteBatch(tx, input.batchKey) === 0) throw new NotFoundError();
+      return null;
+    },
+  });
+
+  return { register, remove };
 }
 
 /** 既定の実体。app 側の 'use server' ファイルがこれを公開する。 */

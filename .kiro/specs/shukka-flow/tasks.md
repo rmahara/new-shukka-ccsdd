@@ -140,7 +140,7 @@
   - _Depends: 1.2, 1.3, 1.4, 1.5, 2.3, 2.4, 3.2, 3.3, 3.4_
   - _Requirements: 7.3, 7.4, 7.5, 7.6, 7.8, 7.9, 7.10, 8.9, 8.10, 8.12_
 
-- [ ] 4.5 バッチの削除を作る
+- [x] 4.5 バッチの削除を作る
   - 伝票とバッチ数が一致する全ビンの行を削除し、対象がなければ「ほかの利用者が削除した可能性」のエラーにする。伝票側の参照確認はしない。残りのバッチの番号は振り直さない
   - 完了条件: 全ビンの行が消えること、削除済みを再度削除すると not_found になること、最大番号の削除後に次のバッチで同じ番号が使われることを、一時 DB のテストで確認できる
   - _Boundary: server/shukka (batch-actions remove)_
@@ -276,3 +276,4 @@
 - 4.2: `planActions.remove` の入力は FormData の `planKey`(`planKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番`。5.2/6.1 はこれを送る)。伝票ありの拒否は kind `reference`(件数入り)。
 - 4.3: `src/server/shukka/ticket-actions.ts` は `createTicketActions(deps)` → `{register, remove}` と既定の `ticketActions`(revalidate `/shukka/tickets`)。register の FormData は `mode` + ticketSchema の項目(new は `planKey` 文字列、update は `ticketKey` 文字列)。remove は FormData の `ticketKey`(`ticketKeyToString` の文字列)。予定が無いときは kind `not_found` + `ticketPlanMissing`、バッチありの削除拒否は kind `reference`(件数入り)。
 - 4.4: `src/server/shukka/batch-actions.ts` は `createBatchActions(deps)` → `{register}` と既定の `batchActions`(revalidate `/shukka/batches`)。4.5 が同じファイルに `remove` を追加する。FormData: `mode`、batchHeaderSchema の項目(new は `ticketKey`、update は `batchKey` の文字列。更新のバッチ数は batchKey のみから取る)、明細は JSON 文字列 `rows`(形式不正は `rows` の項目エラー)。`validateBatchDetails` の実際の引数順は `(bins, stored, inputs)`。検査の順は 伝票→バッチ→明細→当日累計バッチ数。ヘッダと rows のエラーは同時に返る。
+- 4.5: `batchActions.remove` の入力は FormData の `batchKey`(`batchKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番|伝票No|バッチ数`)。対象が無ければ not_found。伝票側の参照確認・番号の振り直しはしない。(4.5 は差分が小さいため、親が差分を直接確認するインラインレビューで承認)

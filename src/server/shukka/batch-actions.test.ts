@@ -3,6 +3,7 @@ import { batchKeyToString, ticketKeyToString } from '@/domain/shukka/keys';
 import { shukkaMessages } from '@/domain/shukka/messages';
 import type { ActionDeps } from '@/server/actions/define-action';
 import type { Db } from '@/server/db/connection';
+import { nextBatchNumbers } from '@/server/db/batches-repo';
 import { batchActions, createBatchActions } from '@/server/shukka/batch-actions';
 import {
   openTempDb,
@@ -323,8 +324,66 @@ describe('バッチの登録・更新の処理', () => {
       expect(revalidateSpy).not.toHaveBeenCalled();
     });
 
-    it('既定の batchActions は register を公開する', () => {
+    it('既定の batchActions は register と remove を公開する', () => {
       expect(typeof batchActions.register).toBe('function');
+      expect(typeof batchActions.remove).toBe('function');
+    });
+
+    describe('削除', () => {
+      const removeForm = (batchNo: number): FormData =>
+        form({ batchKey: batchKeyToString({ ...ticket, batchNo }) });
+
+      it('伝票とバッチ数が一致する全ビンの行を消し、ほかのバッチは触らず再取得を要求する(9.2)', async () => {
+        await actions.register(form(newEntries()));
+        await actions.register(form(newEntries([row(1)], { batchNo: '2', dailyBatchSeq: '2' })));
+        revalidateSpy.mockClear();
+        const result = await actions.remove(removeForm(1));
+        expect(result).toEqual({ ok: true, value: null });
+        const rows = listRows(temp.db);
+        expect(rows.filter((r) => r.batch_no === 1)).toHaveLength(0);
+        expect(rows.filter((r) => r.batch_no === 2)).toHaveLength(1);
+        expect(revalidateSpy).toHaveBeenCalledWith(REVALIDATE_PATH);
+      });
+
+      it('削除済みを再度削除すると not_found で、再取得しない(9.3)', async () => {
+        await actions.register(form(newEntries()));
+        await actions.remove(removeForm(1));
+        revalidateSpy.mockClear();
+        const result = await actions.remove(removeForm(1));
+        if (result.ok) throw new Error('失敗期待');
+        expect(result.error.kind).toBe('not_found');
+        expect(revalidateSpy).not.toHaveBeenCalled();
+      });
+
+      it('最大番号を削除すると、次のバッチ数は同じ番号になり登録できる(9.4, 9.5)', async () => {
+        await actions.register(form(newEntries()));
+        await actions.register(form(newEntries([row(1)], { batchNo: '2', dailyBatchSeq: '2' })));
+        await actions.remove(removeForm(2));
+        expect(nextBatchNumbers(temp.db, DATE).byTicket.get(ticketText)).toBe(2);
+        const again = await actions.register(
+          form(newEntries([row(1)], { batchNo: '2', dailyBatchSeq: '2' })),
+        );
+        expect(again.ok).toBe(true);
+      });
+
+      it('途中のバッチを削除しても残りの番号は振り直さない(9.5)', async () => {
+        await actions.register(form(newEntries()));
+        await actions.register(form(newEntries([row(1)], { batchNo: '2', dailyBatchSeq: '2' })));
+        await actions.remove(removeForm(1));
+        expect([...new Set(listRows(temp.db).map((r) => r.batch_no))]).toEqual([2]);
+      });
+
+      it('キー文字列が不正なら validation で、何も消さない', async () => {
+        await actions.register(form(newEntries()));
+        revalidateSpy.mockClear();
+        for (const batchKey of ['', 'abc', '2026-12-16|1|1|1']) {
+          const result = await actions.remove(form({ batchKey }));
+          if (result.ok) throw new Error('失敗期待');
+          expect(result.error.kind).toBe('validation');
+        }
+        expect(listRows(temp.db)).toHaveLength(2);
+        expect(revalidateSpy).not.toHaveBeenCalled();
+      });
     });
   });
 
