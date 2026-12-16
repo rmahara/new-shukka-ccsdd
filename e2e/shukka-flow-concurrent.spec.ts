@@ -5,16 +5,19 @@ import {
   cleanUp,
   confirmDialog,
   createMasters,
+  deleteSelectedWithYes,
   errorNotice,
+  fillBatch,
   fillPlan,
   fillTicket,
   listRows,
   notice,
   registerPlan,
+  registerWithYes,
   type Dataset,
 } from './shukka-helpers';
 
-// 2 つのブラウザからの同時登録の確認(shukka-flow 7.3)。
+// 2 つのブラウザからの同時登録の確認(shukka-flow 7.3 / 7.9)。
 // 両方の確認ダイアログを開いた状態にそろえてから「はい」を同時に押し、結果は一覧の最終状態で確かめる。
 // 全スペックが 1 つの DB を共有するため、使うデータは契約 CONC1/CONC2・配合 CONCMIX1・ビン 1〜2 に限り、
 // 最後(失敗しても)に画面から削除して空に戻す(startup.spec.ts が「業務テーブルは空」を確認する)。
@@ -22,8 +25,9 @@ import {
 const DATE_DIFFERENT = '2026-03-10';
 const DATE_SAME = '2026-03-11';
 const DATE_TICKETS = '2026-03-12';
+const DATE_BATCHES = '2026-03-13';
 const DATA: Dataset = {
-  dates: [DATE_DIFFERENT, DATE_SAME, DATE_TICKETS],
+  dates: [DATE_DIFFERENT, DATE_SAME, DATE_TICKETS, DATE_BATCHES],
   contracts: [
     { code: 'CONC1', site: '同時現場1' },
     { code: 'CONC2', site: '同時現場2' },
@@ -175,4 +179,109 @@ test.describe.serial('出荷: 同時登録', () => {
       await pair.close();
     }
   });
+
+  test('同じ伝票のバッチを同時に登録すると、1 件だけが成功し、もう一方はバッチ数の重複のエラーになる', async ({
+    browser,
+    page,
+  }) => {
+    await prepareTickets(page, 2);
+
+    const pair = await openPair(browser, `/shukka/batches?date=${DATE_BATCHES}`);
+    try {
+      for (const p of pair.pages) {
+        await p.getByRole('button', { name: '新規', exact: true }).click();
+        await p.getByLabel('伝票', { exact: true }).selectOption({ index: 1 });
+        // 両方とも初期値は バッチ数 1・当日累計バッチ数 1(同じ番号を見ている状態で競合させる)
+        await expect(p.getByLabel('バッチ数', { exact: true })).toHaveValue('1');
+        await expect(p.getByLabel('当日累計バッチ数', { exact: true })).toHaveValue('1');
+        await fillBatch(p, DATA, '09:30');
+      }
+      await submitTogether(pair.pages);
+
+      const outcomes = await Promise.all(pair.pages.map((p) => waitForOutcome(p)));
+      expect(outcomes.filter((outcome) => outcome !== null)).toHaveLength(1);
+      const loser = pair.pages[outcomes.indexOf(null)] as Page;
+      await expect(errorNotice(loser)).toHaveText(shukkaMessages.batchNoDuplicate(1, 2));
+
+      for (const p of pair.pages) {
+        await p.reload();
+        await expect(listRows(p)).toHaveCount(1);
+      }
+    } finally {
+      await pair.close();
+      await clearBatches(browser, DATE_BATCHES);
+    }
+  });
+
+  test('別の伝票のバッチを同じ当日累計バッチ数で同時に登録すると、1 件だけが成功し、もう一方は重複のエラーになる', async ({
+    browser,
+  }) => {
+    const pair = await openPair(browser, `/shukka/batches?date=${DATE_BATCHES}`);
+    try {
+      const [first, second] = pair.pages;
+      for (const [p, ticketIndex] of [
+        [first, 1],
+        [second, 2],
+      ] as const) {
+        await p.getByRole('button', { name: '新規', exact: true }).click();
+        await p.getByLabel('伝票', { exact: true }).selectOption({ index: ticketIndex });
+        // 両方とも初期値は バッチ数 1・当日累計バッチ数 1
+        await expect(p.getByLabel('バッチ数', { exact: true })).toHaveValue('1');
+        await expect(p.getByLabel('当日累計バッチ数', { exact: true })).toHaveValue('1');
+        await fillBatch(p, DATA, '09:40');
+      }
+      await submitTogether(pair.pages);
+
+      const outcomes = await Promise.all(pair.pages.map((p) => waitForOutcome(p)));
+      expect(outcomes.filter((outcome) => outcome !== null)).toHaveLength(1);
+      const winnerIndex = outcomes.indexOf(null) === 0 ? 1 : 0;
+      const loser = pair.pages[1 - winnerIndex] as Page;
+      await expect(errorNotice(loser)).toHaveText(
+        shukkaMessages.dailyBatchSeqDuplicate(1, {
+          shipDate: DATE_BATCHES,
+          shipNo: 1,
+          branchNo: 1,
+          ticketSeq: winnerIndex + 1,
+          batchNo: 1,
+        }),
+      );
+
+      for (const p of pair.pages) {
+        await p.reload();
+        await expect(listRows(p)).toHaveCount(1);
+      }
+    } finally {
+      await pair.close();
+    }
+  });
 });
+
+/** バッチ用の予定 1 件と、その伝票 count 件を用意する(画面から)。 */
+async function prepareTickets(page: Page, count: number): Promise<void> {
+  await page.goto(`/shukka/plans?date=${DATE_BATCHES}`);
+  await registerPlan(page, CONTRACT_1, MIX, '5');
+  await expect(notice(page)).toHaveText('登録しました。出荷No-枝番: 001-01');
+  const planLabel = `001-01 ${CONTRACT_1.site} ${MIX.callName}`;
+  for (let seq = 1; seq <= count; seq += 1) {
+    await page.goto(`/shukka/tickets?date=${DATE_BATCHES}`);
+    await fillTicket(page, planLabel, `${seq}${seq}${seq}${seq}`, `09:0${seq}`);
+    await registerWithYes(page);
+    await expect(notice(page)).toContainText(`伝票No: ${seq}`);
+  }
+}
+
+/** 途中で失敗してもバッチを残さない(伝票の削除が拒否されないように、テストの終わりに消す)。 */
+async function clearBatches(browser: Browser, date: string): Promise<void> {
+  const page = await browser.newPage({ baseURL: BASE_URL });
+  try {
+    await page.goto(`/shukka/batches?date=${date}`);
+    const rows = listRows(page);
+    for (let remaining = await rows.count(); remaining > 0; remaining = await rows.count()) {
+      await rows.first().click();
+      await deleteSelectedWithYes(page);
+      await expect(rows).toHaveCount(remaining - 1);
+    }
+  } finally {
+    await page.close();
+  }
+}
