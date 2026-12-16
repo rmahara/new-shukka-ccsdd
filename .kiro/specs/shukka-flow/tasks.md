@@ -63,7 +63,7 @@
   - _Depends: 1.2, 1.4_
   - _Requirements: 7.3, 7.6, 7.10, 9.7_
 
-- [ ] 2.4 (P) バッチの明細(ビンごとの入力)の検査を作る
+- [x] 2.4 (P) バッチの明細(ビンごとの入力)の検査を作る
   - 設定値と計量値は、両方入れるか両方空欄。片方だけなら入力されていない側のエラー。整数 5 桁、小数はビンの桁以内で、表示したまま変更していない値は表示している桁まで許す
   - 表面水率は空欄可・整数 2 桁・小数 1 桁。設定値と計量値が空で表面水率だけの入力はエラー。骨材(細骨材・粗骨材)以外のビンに入力があればエラー
   - 保存対象が 0 行(全ビン空欄)ならエラー。入力のあるビンだけを保存の対象として返す。設定値は入力のまま文字列で保持し、計算しない
@@ -267,3 +267,4 @@
 - 2.1: `plan.ts` は `planSchema`(mode new|update、update は shipNo/branchNo 必須)・`PlanInput`・`PlanRow`(PlanKey + contractCode, mixNo, plannedQuantity 文字列, startTime, remarks|null, siteName|null, callName|null)・`PlanRegisterOutcome`(= PlanKey)・`toPlanRow(input, {shipNo,branchNo}, {siteName,callName})`。shipNo/branchNo の誤りの文言は foundation の required 文言を流用(画面に出ない隠し項目)。
 - 2.2: `ticket.ts` のフィールド名は設計・DB 列に合わせ `vehicleNo`/`producedQuantity`/`departureTime`。`ticketSchema` は planKey(new)または ticketKey(update)の文字列を受け、検査後は `PlanKey`/`TicketKey` オブジェクトに解析済み(他方は null)。型: `TicketRow`(TicketKey + contractCode, mixNo, vehicleNo, producedQuantity, departureTime, dailyTicketSeq, siteName|null, callName|null)、`TicketRegisterOutcome`({planKey, ticketSeq, dailyTicketSeq})、`TicketPlanOption`({planKey 文字列, planNo, contractCode, mixNo, siteName, callName, nextTicketSeq})、`TicketFormContext`({date, plans, nextDailyTicketSeq})。repo の `nextTicketNumbers` の Map は 6.2 でこの形に直す。`planNo` は keys.ts の `formatPlanNo` で作ること。
 - 2.3: `batch.ts` は `batchHeaderSchema`(new は ticketKey、update は batchKey の文字列を受け解析済みオブジェクトにする。dailyBatchSeq/batchNo は数値で出力)・`shouldCheckDailySeq`・`BatchRow`(BatchKey + dailyBatchSeq, weighTime|null, batchVolume|null など)・`BatchRegisterOutcome`・`BatchTicketOption`・`BatchFormContext`・`toBatchRow`。**4.4 への申し送り: 更新ではバッチ数を `batchKey` からだけ取り、`input.batchNo` は使わない(画面では読み取り専用。テストで固定すること)。** 3.4 が `BatchHeaderValues` 型を定義する。3.3 は未登録ヘッダでも `dailyBatchSeq` が null にならないことを確認すること。
+- 2.4: `batch-details.ts` は `validateBatchDetails(bins, rows, stored?)` が `Result<readonly ValidBatchDetail[]>`(AppError validation。`error.fieldErrors` のキーは `<binNo>.setValue` / `<binNo>.measuredValue` / `<binNo>.surfaceWaterRate` / `<binNo>.binNo` / `rows`。`ROWS_ERROR_KEY` を export)を返す。`allowsSurfaceWater(kind)`(4・5)、`detailDisplayDigits(bin, storedValue)`(`displayDigits` の薄いラッパー)。画面(5.4)は未知のキーも行単位か一覧の要約で表示すること。vitest の worker 終了時に「Timeout terminating forks worker」が稀に出るが終了コードは 0。
