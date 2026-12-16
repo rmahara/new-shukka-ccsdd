@@ -42,7 +42,7 @@
   - _Depends: 1.1_
   - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.7_
 
-- [ ] 2.2 (P) ビンから 15 列への割り当てと警告を作る
+- [x] 2.2 (P) ビンから 15 列への割り当てと警告を作る
   - 15 列の並び(セメント、混和材 2、水、細骨材 3 + 計、粗骨材 3 + 計、混和剤 3)を定義し、計の列は常に空にする。ビンごとの計量桁をその列の小数桁として持つ
   - 区分ごとに、配合計画値のあるビンをビン番号の昇順で先頭から割り当て、その後ろに、配合にないが動荷重に設定値または計量値があるビンを昇順で足す。表面水率だけが入っているビンは足さない
   - 使用が外れたビン、ビンマスタに無いビン、区分が 1〜6 以外のビンは割り当てず、理由つきの警告にする。区分の列数を超えたビンは「あふれ」の警告にしてエラーにしない。どちらのビンも集計(計・〔A〕〔B〕・判定)の対象にしない
@@ -235,3 +235,4 @@
 - 1.3: `tests/tanniryo-fixtures.ts` に `seedJudgeSettings`、`seedTicketBatch`、`buildIndependentTicketInputs(db)`(SQL 直読みで `TicketInput[]` を作る独立入力)。空の扱いは NULL・空文字・空白のみ → null、'0' は値のまま。文字列項目(施工者名・現場名・呼び方・車番)は '' で、配合番号・発時刻・製造量・容積割増・ビン記号は null。3.1 の本番ローダーも同じ扱いにして、独立入力との一致を確認する
 - 1.4: `tests/tanniryo-reference.ts` の `calculateReference(ticket, settings)` が、キー `行ID|バッチ番号または '-'|列番号`(`cellKey`/`cellText`)の対応表・警告・全体の合否を返す。骨材の〔A〕〔B〕・差・基準・合否は計の列(7 と 11)に置く。解釈した 11 点のうち 8 点を design の「仕様に無い境界の扱い」7〜10 に追記した。6.1 では「製造量は正で容積割増が 0 以下」のケースを足すこと
 - 2.1: `shared-rules.ts` の関数: `usableVolumeFactor(header)`、`usableBatches(batches)`(`UsableBatch { batch, volume }` を返す)、`surfaceRateOf(kind, rate)`(骨材以外は null、骨材の空欄は 0)、`divisor(header)`、`sumCorrections(corrections)`。数値として読めない文字列は空欄と同じ扱い。2.3〜2.5 はこの形に合わせる
+- 2.2: `assignColumns(input)` は `slots`(長さ 15、非 null の列が「使われている列」)と `warnings`(ビン番号昇順)を返す。ビン一覧に同じ番号が重複するときは最初の 1 件を使う。理由の優先順位は 使用外 → 区分不正 → マスタに無い
