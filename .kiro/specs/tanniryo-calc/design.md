@@ -112,18 +112,20 @@ graph TB
 ### Directory Structure
 ```
 src/domain/tanniryo/
-├── types.ts            # 入力・結果・警告・印字行の型(読み取り専用の型のみ。ロジックなし)
-├── condition.ts        # 出力条件の型と検証(parseTanniryoCondition)・出荷No の形式と範囲・URL との相互変換
-├── ticket-filter.ts    # 出荷No の前方一致(matchesShipNoRange)と伝票の並び順
+├── types.ts            # 入力・結果・警告・条件・印字行の型(読み取り専用の型のみ。ロジックなし)
+├── condition.ts        # 出力条件の検証(parseTanniryoCondition)・形式・URL との相互変換。出荷No の範囲比較は ticket-filter を使う
+├── ticket-filter.ts    # 出荷No の前方比較(範囲の大小・前方一致 matchesShipNoRange)と伝票の並び順。出荷No の比較の唯一の持ち主
+├── shared-rules.ts     # 順算・逆算・判定の共通規則(usableVolumeFactor、usableBatches、surfaceRateOf、divisor、骨材の表面水の合計)
 ├── columns.ts          # 15 列の定義と、ビンの割り当て(assignColumns)・警告
 ├── forward.ts          # 順算(c〜m)
 ├── backward.ts         # 逆算(q〜w)
 ├── judge.ts            # 設定値計・計量値計・〔A〕〔B〕・差・合否
 ├── calculate.ts        # 1 伝票の計算の入口(calculateTicket)。計算できない伝票の判定もここ
-├── print-table.ts      # 結果 → 印字行(buildPrintTable)・桁と書式
+├── print-rows.ts       # 結果 → 3 ブロックの行(並び・桁・書式・単位・結合セル・基準行の除外)
+├── print-table.ts      # 行 + ヘッダ・列見出し・警告・全体の合否 → PrintTable(buildPrintTable)
 ├── formulas.ts         # 計算式の説明 22 行(定数)
 ├── messages.ts         # 文言(検証エラー・警告・計算できない理由・注意)
-└── *.test.ts           # 各ファイルの単体テスト。calculate の特性化テストは characterization.test.ts
+└── *.test.ts           # 各ファイルの単体テスト
 src/server/db/tanniryo-repo.ts            # 出荷日の範囲で、計算の入力を一括で読む(読み取りのみ)
 src/server/tanniryo/build-results.ts      # 条件 → 抽出 → 計算 → 印字行(読み込みと domain をつなぐ。書き込みなし)
 src/server/tanniryo/condition-actions.ts  # 判定基準・差の桁の保存(defineAction)
@@ -134,7 +136,8 @@ src/app/report/tanniryo/page.tsx          # 検索条件を検証し、結果を
 src/app/report/tanniryo/actions.ts        # 'use server'。保存の薄い入口
 src/app/report/tanniryo/TanniryoScreen.tsx# クライアントの薄い包み(条件の入力状態・検索条件への遷移)
 tests/tanniryo-fixtures.ts                # 一時 DB にサンプルデータを入れる共通処理
-tests/tanniryo-reference.ts               # 期待値を作る別実装(03 の式から独立に書く。本番コードを import しない)
+tests/tanniryo-reference.ts               # 期待値を作る別実装(03 の式から独立に書く。本番コードは型(import type)以外を import しない)
+tests/tanniryo-characterization.test.ts   # サンプル全伝票を別実装の期待値と比べる特性化テスト(domain の外に置く。層の規則のため)
 e2e/tanniryo-calc.spec.ts                 # 画面の主要フロー
 ```
 
@@ -177,7 +180,7 @@ sequenceDiagram
 | 1.1, 1.2 | 出荷日の初期値(最小〜最大、実績なしは今日) | page.tsx、tanniryo-repo | `readShipDateBounds` |
 | 1.3, 1.4 | 保存値の初期表示、未登録は 0 | page.tsx、settings-repo(既存) | `readHanteiKijun` / `readGosaDigits` |
 | 1.5 | 基準 0 の注意 | ConditionForm、messages | `zeroKijunNotice` |
-| 1.6, 1.7, 1.9 | 出荷No の形式・範囲 | condition.ts | `parseShipNoText` / `compareShipNoRange` |
+| 1.6, 1.7, 1.9 | 出荷No の形式・範囲 | condition.ts、ticket-filter.ts | `parseTanniryoCondition` / `compareShipNoRange` |
 | 1.8 | 出荷日の範囲 | condition.ts | `parseTanniryoCondition` |
 | 1.10, 1.11 | 判定基準・差の桁の検証 | condition.ts、settings/rules(既存) | `parseTanniryoCondition` |
 | 1.12 | すべての誤りを項目ごとに表示 | condition.ts、ConditionForm、FieldError | `FieldErrors` |
@@ -192,20 +195,20 @@ sequenceDiagram
 | 5.1〜5.5 | 15 列・割り当て・警告 | columns.ts | `assignColumns` |
 | 5.6 | 使われている列だけを出し、計の列で骨材をまとめる | columns.ts、print-table.ts | `ColumnPlan` |
 | 6.1, 6.2, 6.8, 6.9 | 丸め・途中値・桁 | forward/backward/judge、decimal(既存) | `roundTo` |
-| 6.3, 6.4 | 割る数 | judge.ts | `divisor` |
-| 6.5, 6.6, 6.7 | 容積割増・練量・表面水率 | forward.ts、backward.ts | `usableVolumeFactor`、`usableBatches`、`surfaceRateOf` |
+| 6.3, 6.4 | 割る数 | shared-rules.ts | `divisor` |
+| 6.5, 6.6, 6.7 | 容積割増・練量・表面水率 | shared-rules.ts | `usableVolumeFactor`、`usableBatches`、`surfaceRateOf` |
 | 7.1〜7.5 | 順算 | forward.ts | `calculateForward` |
 | 8.1〜8.7 | 逆算 | backward.ts | `calculateBackward` |
 | 9.1〜9.9 | 判定 | judge.ts | `calculateJudge` |
-| 10.1〜10.3, 10.10 | 行の並び・ヘッダ | print-table.ts | `buildPrintTable` |
-| 10.4 | 基準を印字しない | print-table.ts | `PrintOptions.showKijun` |
-| 10.5〜10.8 | 桁・書式・単位・結合 | print-table.ts | 書式の定数、`PrintCell` |
+| 10.1〜10.3, 10.10 | 行の並び・ヘッダ | print-rows.ts、print-table.ts | `buildPrintTable` |
+| 10.4 | 基準を印字しない | print-rows.ts | `PrintOptions.showKijun` |
+| 10.5〜10.8 | 桁・書式・単位・結合 | print-rows.ts | 書式の定数、`PrintCell` |
 | 10.9 | 計算式の説明 | formulas.ts | `FORMULA_LINES` |
 | 11.1, 11.6, 11.7 | 結果の表・使った条件・置き換え | ResultView、PrintTableView、page.tsx | GET の再読み込み |
 | 11.2, 11.3 | 合否のまとめ・「不合格」の文字 | ResultView、PrintTableView、judge.ts | `TicketVerdict` |
 | 11.4, 11.5 | 警告・計算できない理由の位置 | ResultView | `TicketOutcome` |
 | 11.8 | 書き換えない | build-results.ts、tanniryo-repo | 読み取りだけ(書き込み関数を import しない) |
-| 12.1〜12.4 | 現行との一致の検証 | characterization.test.ts、tanniryo-reference.ts | 下記 Testing Strategy |
+| 12.1〜12.4 | 現行との一致の検証 | tanniryo-characterization.test.ts、tanniryo-reference.ts | 下記 Testing Strategy |
 
 ## Components and Interfaces
 
@@ -214,9 +217,9 @@ sequenceDiagram
 | condition.ts | domain | 条件の検証と URL 変換 | 1、2.1〜2.2 | settings/rules (P0) |
 | ticket-filter.ts | domain | 出荷No の前方一致・並び | 3.2、3.3 | keys (P1) |
 | columns.ts | domain | 15 列の割り当て・警告 | 5 | material-kind (P0) |
-| forward.ts / backward.ts / judge.ts | domain | 順算・逆算・判定 | 6〜9 | decimal (P0)、columns (P0) |
+| shared-rules.ts / forward.ts / backward.ts / judge.ts | domain | 共通規則・順算・逆算・判定 | 6〜9 | decimal (P0)、columns (P0) |
 | calculate.ts | domain | 1 伝票の計算の入口 | 4.5、4.6 | 上記 (P0) |
-| print-table.ts / formulas.ts | domain | 印字行・計算式 | 10 | calculate (P0) |
+| print-rows.ts / print-table.ts / formulas.ts | domain | 印字行・計算式 | 10 | calculate (P0) |
 | tanniryo-repo.ts | server | 一括読み込み | 1.1、1.2、3.1、4 | 既存テーブル (P0) |
 | build-results.ts | server | 条件から結果 | 3、11 | repo、domain (P0) |
 | condition-actions.ts | server | 保存 | 2 | defineAction、settings-repo (P0) |
@@ -392,12 +395,11 @@ interface TanniryoCondition {
 }
 function parseTanniryoCondition(raw: Record<string, string | undefined>): Result<TanniryoCondition>;
 function conditionToSearchParams(c: TanniryoCondition): URLSearchParams;
-function matchesShipNoRange(ticketKeyText: string, from: string, to: string): boolean;
 ```
 - 出荷No の形式: `^[0-9]{3}(-[0-9]{2,3}){0,2}$`(要件 1.6)。範囲: 短い方の桁数まで文字コード順で比べ、開始 > 終了は誤り(1.9)
 - 誤りは項目ごとの `fieldErrors` にすべて入れる(1.12)。キー: `shipDateFrom` `shipDateTo` `shipNoFrom` `shipNoTo` `kijun1`〜`kijun6` `gosaDigits`
 - 判定基準の文言は「合否判定基準(区分名)は 0 以上の数値を入力してください。」(1.10)。区分名は `materialName`
-- `matchesShipNoRange` のキー文字列は `出荷No(3 桁)-枝番(2 桁)-伝票No(2 桁以上)` の形(`formatPlanNo` + `-` + ゼロ埋め)
+- 出荷No の範囲の大小比較と前方一致(`matchesShipNoRange`、`compareShipNoRange`)は `ticket-filter.ts` が持ち、`condition.ts` はそれを呼ぶ。`matchesShipNoRange` のキー文字列は `出荷No(3 桁)-枝番(2 桁)-伝票No(2 桁以上)` の形(`formatPlanNo` + `-` + ゼロ埋め)
 
 ### Server
 
@@ -468,7 +470,7 @@ function saveJudgeSettings(formData: FormData): Promise<Result<{ saved: true }>>
 ### Error Strategy
 - 条件の誤り: 画面の項目ごとに出し、計算しない(要件 1)。伝票の計算できない理由: その伝票の位置に出し、他は続ける(4.6、11.5)
 - 保存の誤り・想定外・同時利用の待ちは、既存の `defineAction` の分類と文言に従う(利用者向けの文言とログの詳細を分ける)
-- 計算中の想定外(不正な数値の保存値など)は、その伝票を `failed`(理由「データを読み取れません」)にし、サーバーログに伝票キーと原因を残す。画面全体は止めない
+- 計算中の想定外(不正な数値の保存値など)は、`calculateTicket` / `buildPrintTable` が例外を投げ、`build-results.ts` が伝票ごとに捕まえて `failed`(理由「データを読み取れません」)にし、サーバーログに伝票キーと原因を残す。画面全体は止めない。`calculateTicket` が自分で `failed` にするのは「配合が見つからない」「ビンが 0 件」だけ
 
 ### Error Categories and Responses
 | 種類 | 例 | 応答 |
@@ -489,10 +491,10 @@ function saveJudgeSettings(formData: FormData): Promise<Result<{ saved: true }>>
 - `judge.test.ts`: 〔A〕〔B〕の桁(計量桁+1、6.9)、計の列は丸めた後の合計(9.3)、差の丸めと `-0`(9.4)、A=0・空欄(9.5)、骨材の個別列は判定しない(9.6)、基準ちょうど(境界)・基準 0(9.7、9.8)、差なしは合否なし(9.9)、割る数が空(6.4)
 - `print-table.test.ts`: 行の並び(10.1〜10.3)、基準行の除外(10.4)、桁・書式・単位(10.5〜10.7)、骨材の結合セル(10.8)、ヘッダ(10.10)、`FORMULA_LINES` が 22 件(10.9)
 - `condition.test.ts`: 出荷No の形式・範囲(1.6、1.7、1.9)、日付の範囲(1.8)、基準・桁の検証と文言(1.10、1.11)、複数の誤りが同時に返る(1.12)、`matchesShipNoRange`(3.2)
-- `calculate.test.ts`: 同じ入力で同じ結果(12.3)、`failed` の条件(4.6)
+- `calculate.test.ts`: 同じ入力で同じ結果(12.3)、`failed` の条件(4.6)。`print-rows.test.ts`・`shared-rules.test.ts` も同様に単体で持つ
 
 ### 特性化テスト(12.1、12.2、12.4)
-- `characterization.test.ts`: サンプルデータ(伝票 36 件、配合 5 件、ビン 13 件)を一時 DB に入れ、`loadTanniryoInputs` → `calculateTicket` の結果を、**`tests/tanniryo-reference.ts` が 03 §3 の式から別に作った期待値**と全伝票・全行・全列で比べる。不一致は「伝票キー・行 ID・列」を出して失敗させる(12.4)
+- `tests/tanniryo-characterization.test.ts`: サンプルデータ(伝票 36 件、配合 5 件、ビン 13 件)を一時 DB に入れ、サンプルの SQL から独立に組み立てた入力(`tests/` の補助。本番のリポジトリは使わない)を `calculateTicket` と印字行の組み立てに通した結果を、**`tests/tanniryo-reference.ts` が 03 §3 の式から別に作った期待値**と全伝票・全行・全列で比べる。本番の読み込み(`loadTanniryoInputs`)の出力が、その独立な入力と一致することは `tanniryo-repo.test.ts` で確認する。不一致は「伝票キー・行 ID・列」を出して失敗させる(12.4)
 - 期待値の別実装は、本番コードを import せず、03 の文面だけから書く(同じ誤りを二重に持たないため)
 - 手計算の固定ケース(合格・不合格・基準ちょうど・基準 0・〔A〕0・製造量空・練量 0 以下・あふれ・対象外・表面水率空・骨材計が空)を、期待値を数値で直接書いたテストとして持つ(12.2)
 
