@@ -1,15 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { planKeyToString } from '@/domain/shukka/keys';
 import { shukkaMessages } from '@/domain/shukka/messages';
 import type { ActionDeps } from '@/server/actions/define-action';
 import type { Db } from '@/server/db/connection';
-import { listPlansOfDate } from '@/server/db/plans-repo';
+import { deletePlan, listPlansOfDate } from '@/server/db/plans-repo';
+import { runInTransaction } from '@/server/db/transaction';
 import { createPlanActions, planActions } from '@/server/shukka/plan-actions';
 import {
   openTempDb,
   openTempDbPair,
   seedContract,
+  seedBin,
   seedMix,
   seedPlan,
+  seedPlanInstructedAmount,
+  seedTicket,
   type TempDb,
   type TempDbPair,
 } from '../../../tests/shukka-fixtures';
@@ -270,5 +275,156 @@ describe('予定の登録・更新の処理', () => {
       expect(listPlansOfDate(pair.a, DATE)).toHaveLength(0);
       expect(revalidateSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('予定の削除の処理', () => {
+  const planKey = { shipDate: DATE, shipNo: 1, branchNo: 1 };
+  const keyText = planKeyToString(planKey);
+  let revalidateSpy: Mock<NonNullable<ActionDeps['revalidate']>>;
+  const actionsFor = (db: Db) =>
+    createPlanActions({ getDb: () => db, logUnexpected: vi.fn(), revalidate: revalidateSpy });
+  const countAmounts = (db: Db): number =>
+    (db.prepare('SELECT COUNT(*) AS c FROM plan_instructed_amounts').get() as { c: number }).c;
+  const seedPlanWithAmounts = (db: Db): void => {
+    seedContract(db, { contractCode: 'K001' });
+    seedMix(db, { mixNo: 'H001' });
+    seedBin(db, { binNo: 1 });
+    seedBin(db, { binNo: 2 });
+    seedPlan(db, { ...planKey, contractCode: 'K001', mixNo: 'H001' });
+    seedPlanInstructedAmount(db, { ...planKey, binNo: 1 });
+    seedPlanInstructedAmount(db, { ...planKey, binNo: 2 });
+  };
+  const keyForm = (text: string): FormData => form({ planKey: text });
+
+  beforeEach(() => {
+    revalidateSpy = vi.fn<NonNullable<ActionDeps['revalidate']>>();
+  });
+
+  it('planKey の文字列を PlanKey として受け取り、予定と指示配合値を削除して再取得を要求する(2.7)', async () => {
+    const temp = openTempDb();
+    try {
+      seedPlanWithAmounts(temp.db);
+      const result = await actionsFor(temp.db).remove(keyForm(keyText));
+      expect(result).toEqual({ ok: true, value: null });
+      expect(listPlansOfDate(temp.db, DATE)).toHaveLength(0);
+      expect(countAmounts(temp.db)).toBe(0);
+      expect(revalidateSpy).toHaveBeenCalledWith(REVALIDATE_PATH);
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('伝票があれば件数付きの reference で拒否し、予定も指示配合値も残す(2.5)', async () => {
+    const temp = openTempDb();
+    try {
+      seedPlanWithAmounts(temp.db);
+      seedTicket(temp.db, { ...planKey, ticketSeq: 1, contractCode: 'K001', mixNo: 'H001' });
+      seedTicket(temp.db, { ...planKey, ticketSeq: 2, contractCode: 'K001', mixNo: 'H001' });
+      const result = await actionsFor(temp.db).remove(keyForm(keyText));
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: shukkaMessages.planDeleteBlocked(2) },
+      });
+      expect(result.ok === false && 'message' in result.error && result.error.message).toContain(
+        '2 件',
+      );
+      expect(listPlansOfDate(temp.db, DATE)).toHaveLength(1);
+      expect(countAmounts(temp.db)).toBe(2);
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('確認の後に別の接続が伝票を登録していても、保存の中の再確認で拒否する(2.6)', async () => {
+    const pair = openTempDbPair({ busyTimeoutMs: 20 });
+    try {
+      seedPlanWithAmounts(pair.a);
+      // 利用者が削除を確認した後に、別の接続が伝票を登録した状態
+      seedTicket(pair.a, { ...planKey, ticketSeq: 1, contractCode: 'K001', mixNo: 'H001' });
+      const result = await actionsFor(pair.b).remove(keyForm(keyText));
+      expect(result).toEqual({
+        ok: false,
+        error: { kind: 'reference', message: shukkaMessages.planDeleteBlocked(1) },
+      });
+      expect(listPlansOfDate(pair.a, DATE)).toHaveLength(1);
+      expect(countAmounts(pair.a)).toBe(2);
+    } finally {
+      pair.cleanup();
+    }
+  });
+
+  it('伝票ありの予定を deletePlan が外部キーで拒否されると、指示配合値の削除も戻る(2.7)', () => {
+    const temp = openTempDb();
+    try {
+      seedPlanWithAmounts(temp.db);
+      seedTicket(temp.db, { ...planKey, ticketSeq: 1, contractCode: 'K001', mixNo: 'H001' });
+      expect(() => runInTransaction(temp.db, (tx) => deletePlan(tx, planKey))).toThrow(
+        /FOREIGN KEY/,
+      );
+      expect(countAmounts(temp.db)).toBe(2);
+      expect(listPlansOfDate(temp.db, DATE)).toHaveLength(1);
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('対象がなければ not_found(ほかの利用者が削除した可能性)で再取得しない(2.9)', async () => {
+    const temp = openTempDb();
+    try {
+      const result = await actionsFor(temp.db).remove(keyForm(keyText));
+      if (result.ok) throw new Error('失敗期待');
+      expect(result.error.kind).toBe('not_found');
+      expect(result.error).toMatchObject({ message: expect.stringContaining('ほかの利用者') });
+      expect(revalidateSpy).not.toHaveBeenCalled();
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('planKey が無い・形式違反なら検証エラーで何も削除しない', async () => {
+    const temp = openTempDb();
+    try {
+      seedPlanWithAmounts(temp.db);
+      const actions = actionsFor(temp.db);
+      for (const bad of ['', 'abc', '2026-12-16|01|1']) {
+        const result = await actions.remove(keyForm(bad));
+        if (result.ok || result.error.kind !== 'validation') throw new Error('validation 期待');
+        expect(Object.keys(result.error.fieldErrors)).toEqual(['planKey']);
+      }
+      expect(listPlansOfDate(temp.db, DATE)).toHaveLength(1);
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('削除しても残りの予定の番号は振り直さず、削除した最大番号は次の登録で再利用する(2.7, 1.5)', async () => {
+    const temp = openTempDb();
+    try {
+      seedContract(temp.db, { contractCode: 'K001' });
+      seedContract(temp.db, { contractCode: 'K002' });
+      seedContract(temp.db, { contractCode: 'K003' });
+      seedMix(temp.db, { mixNo: 'H001' });
+      for (const [i, c] of ['K001', 'K002', 'K003'].entries()) {
+        seedPlan(temp.db, { shipDate: DATE, shipNo: i + 1, contractCode: c, mixNo: 'H001' });
+      }
+      const actions = actionsFor(temp.db);
+      expect((await actions.remove(keyForm(keyText))).ok).toBe(true);
+      expect(listPlansOfDate(temp.db, DATE).map((p) => p.shipNo)).toEqual([2, 3]);
+
+      expect(
+        (await actions.remove(keyForm(planKeyToString({ shipDate: DATE, shipNo: 3, branchNo: 1 }))))
+          .ok,
+      ).toBe(true);
+      const registered = await actions.register(form({ ...entries(), contractCode: 'K003' }));
+      expect(registered).toEqual({ ok: true, value: { shipDate: DATE, shipNo: 3, branchNo: 1 } });
+    } finally {
+      temp.cleanup();
+    }
+  });
+
+  it('既定の planActions は remove を公開する', () => {
+    expect(typeof planActions.remove).toBe('function');
   });
 });

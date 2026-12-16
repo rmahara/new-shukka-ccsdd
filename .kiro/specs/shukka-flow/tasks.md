@@ -116,7 +116,7 @@
   - _Depends: 1.2, 1.3, 1.4, 1.5, 2.1, 3.1_
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10, 2.1, 2.2, 2.3, 2.8, 2.9, 10.2_
 
-- [ ] 4.2 予定の削除を作る
+- [x] 4.2 予定の削除を作る
   - 伝票があれば件数付きで拒否する(確認の後に伝票が登録された場合も、保存の中で再確認して拒否)。なければ指示配合値とともに削除する。対象がなければ「ほかの利用者が削除した可能性」のエラーにする
   - 完了条件: 伝票のある予定の削除拒否と件数、確認後に伝票が登録された場合の拒否、削除で指示配合値も消えること、残りの予定の番号が振り直されないことを、一時 DB のテストで確認できる
   - _Boundary: server/shukka (plan-actions remove)_
@@ -273,3 +273,4 @@
 - 3.3: `batches-repo.ts`(読み取りのみ。3.4 が書き込みを同じファイルに追記)。関数: `listBatchesOfDate`、`loadBatchDetailsOfDate`(Map: batchKeyToString → BatchDetailStored[])、`listDetailBins`(使用中 + そのバッチの登録済み。ラベルは `ビン{n} {材料名 ?? 記号}`)、`nextBatchNumbers`(`{byTicket: Map(ticketKeyToString→次のバッチ数), dailySeq}`)、`findDailySeqOwner`(自分を除く。NULL は一致しない)、`batchExists`。`BatchRow.dailyBatchSeq` は DB の NULL を 0 で返す(6.x で空欄表示にするか判断)。6.3 が Map を単純なオブジェクトに直す。ファイル別網羅率は 3.4 の後に判定。
 - 3.4: `batches-repo.ts` に `replaceBatch(db, key, header: BatchHeaderValues, rows: readonly ValidBatchDetail[]): void`(内部で `db.transaction` を使い、アクションの BEGIN IMMEDIATE の中ではセーブポイントになる。失敗は再 throw)と `deleteBatch(db, key): number`(0 なら 4.5 が not_found にする)を追加。`BatchHeaderValues` = `{dailyBatchSeq:number; weighTime:string|null; batchVolume:DecimalText|null}`。全ビン空欄の拒否は呼び出し側(4.4)の検査で行う(repo は 0 行でも置き換える)。
 - 4.1: `src/server/shukka/plan-actions.ts` は `createPlanActions(deps)` → `{ register }` と既定の `planActions`(revalidate は `/shukka/plans`)。4.2 は同じファイルに `remove` を追加する。登録の FormData は `mode`(new|update)+ planSchema の項目(update は shipNo/branchNo)。契約・配合は `checkCodeSelection` で保存の中で解決し、マスタの綴りに直してから重複確認・採番・保存する(大文字小文字違いは吸収)。未登録のエラーのキーは入力項目名 `contractCode` / `mixNo`。
+- 4.2: `planActions.remove` の入力は FormData の `planKey`(`planKeyToString` の文字列 `yyyy-MM-dd|出荷No|枝番`。5.2/6.1 はこれを送る)。伝票ありの拒否は kind `reference`(件数入り)。

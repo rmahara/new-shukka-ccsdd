@@ -1,6 +1,8 @@
+import { z } from 'zod';
 import { checkCodeSelection } from '@/domain/code-match';
 import type { AppError } from '@/domain/result';
 import { planSchema, toPlanRow, type PlanRegisterOutcome } from '@/domain/shukka/plan';
+import { parsePlanKey } from '@/domain/shukka/keys';
 import { nextPlanNumber } from '@/domain/shukka/numbering';
 import { shukkaMessages } from '@/domain/shukka/messages';
 import {
@@ -13,6 +15,8 @@ import { getDb, type Db } from '@/server/db/connection';
 import { listContractOptions } from '@/server/db/contracts-repo';
 import { listMixOptions } from '@/server/db/mixes-repo';
 import {
+  countTicketsOfPlan,
+  deletePlan,
   findPlanByTriple,
   insertPlan,
   listDayPlanNumbers,
@@ -22,6 +26,19 @@ import {
 const REVALIDATE_PATHS = ['/shukka/plans'] as const;
 const CONTRACT_LABEL = '契約';
 const MIX_LABEL = '配合';
+const PLAN_KEY_ERROR = '削除する予定を指定してください。';
+
+/** 削除の入力。FormData の `planKey`(予定のキー文字列)。検査後は PlanKey オブジェクト。 */
+const removeSchema = z.object({
+  planKey: z
+    .string()
+    .trim()
+    .transform((text, ctx) => {
+      const key = parsePlanKey(text);
+      if (key === null) ctx.addIssue({ code: 'custom', message: PLAN_KEY_ERROR });
+      return key ?? z.NEVER;
+    }),
+});
 
 interface MasterCodes {
   readonly contractCode: string;
@@ -104,7 +121,26 @@ export function createPlanActions(deps: ActionDeps) {
     },
   });
 
-  return { register };
+  const remove = defineAction({
+    name: 'deletePlan',
+    schema: removeSchema,
+    revalidate: REVALIDATE_PATHS,
+    handler: (input, tx): null => {
+      const key = input.planKey;
+      // 確認の後に登録された伝票も、この保存の中で数え直して拒否する(2.6)
+      const tickets = countTicketsOfPlan(tx, key);
+      if (tickets > 0) {
+        throw new ActionFailure({
+          kind: 'reference',
+          message: shukkaMessages.planDeleteBlocked(tickets),
+        });
+      }
+      if (deletePlan(tx, key) === 0) throw new NotFoundError();
+      return null;
+    },
+  });
+
+  return { register, remove };
 }
 
 /** 枝番が尽きた契約の出荷No(同日・同契約の最小の出荷No。採番と同じ決め方)。 */
