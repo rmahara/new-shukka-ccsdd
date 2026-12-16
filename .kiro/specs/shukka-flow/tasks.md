@@ -23,7 +23,7 @@
   - _Boundary: domain/shukka (numbering)_
   - _Requirements: 1.5, 1.6, 1.7, 1.10, 2.8, 2.9, 4.5, 4.12, 5.7, 5.8, 7.2, 9.4, 9.5_
 
-- [ ] 1.4 予定・伝票・バッチの固定文言を domain に用意する
+- [x] 1.4 予定・伝票・バッチの固定文言を domain に用意する
   - 予定の重複(出荷No-枝番入り)、出荷No・枝番の上限超過、予定に伝票がある削除拒否(件数入り)、伝票にバッチがある削除拒否(バッチ数入り)、予定・伝票が存在しない、予定がない日の案内、伝票がない日の案内を、現行と同じ趣旨で用意する
   - バッチ数の重複(次の番号入り)、当日累計バッチ数の重複(使っているバッチ入り)、全ビンが空欄、設定値と計量値の片方だけ、表面水率だけ・骨材以外の表面水率の文言を用意する
   - 完了条件: 番号・件数・次の番号が文言に差し込まれることをテストで確認できる。後続のタスクは文言のファイルを編集しない(並行タスクでの競合を避けるため。足りない文言が見つかったら、そのタスクはブロックとして報告し、1.4 の範囲として追記する)
@@ -262,3 +262,4 @@
 ## Implementation Notes
 
 - 1.2: `SHIP_NO_MAX`/`BRANCH_NO_MAX`/`BATCH_NO_MAX` は `keys.ts` が持つ。1.3(numbering)は再定義せず `./keys` から import すること。キー文字列のパーサーは先頭ゼロ・符号付きを拒否する(往復が厳密)。
+- 1.4: `shukkaMessages` のキー: planDuplicate(shipDate,{shipNo,branchNo}) / shipNoLimitReached(shipDate) / branchNoLimitReached(shipDate,shipNo) / planDeleteBlocked(ticketCount) / planNotFound / noPlansOnDay / ticketDeleteBlocked(batchCount) / ticketNotFound / ticketPlanMissing / noTicketsOnDay / batchNoDuplicate(batchNo,nextBatchNo) / dailyBatchSeqDuplicate(seq,usedByBatchKey) / batchTicketMissing / batchNotFound / allBinsBlank / weighRequired / settingRequired / surfaceWaterOnly / surfaceWaterNotAggregate。伝票・バッチの「登録しました」通知文は文言ファイルに無く、各 Editor(5.3/5.5)が `messages.registered` の関数で組み立てる。
