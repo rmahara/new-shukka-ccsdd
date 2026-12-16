@@ -17,7 +17,7 @@
   - _Depends: 1.1_
   - _Requirements: 1.5, 1.7, 1.10, 2.1, 3.4, 4.6, 10.9, 11.4_
 
-- [ ] 1.3 単位量計算のテスト用の下ごしらえを足す
+- [x] 1.3 単位量計算のテスト用の下ごしらえを足す
   - 既存の `tests/shukka-fixtures.ts`(一時 DB、契約・配合・ビン・予定・指示値・伝票・動荷重の直接投入)と `seedSampleData` を使う。足すのは、設定値(判定基準・差の桁)を直接入れる補助と、1 伝票ぶんのバッチ(練量・計量時刻・全ビンの設定値/計量値/表面水率)をまとめて入れる補助だけにする。置き場所は `tests/` の下
   - もう 1 つ、サンプル(一時 DB)の生の SQL から、伝票ごとの入力(1.1 の型)を組み立てる独立した関数を用意する。本 spec のリポジトリは使わず、テスト側だけで SQL を直接読む。本番の読み込み(3.1)と別実装の比較(6.1)が、同じ誤りを共有しないための入力になる
   - 補助関数は本 spec のリポジトリ・計算を呼ばない(読み込みと計算の検証が互いの誤りを隠さないため)
@@ -232,3 +232,4 @@
 
 - 1.1: `src/domain/tanniryo/types.ts` に、列の並びの定数(`COLUMN_COUNT`、`COLUMN_KINDS`、`AGGREGATE_COLUMN_INDEX`)、`ColumnPlan`、`PrintRowId`(24 件)、条件の項目キー(`CONDITION_FIELD_KEYS`)を置いた。2.2 は列の並びを再定義せず、この定数を使う。丸め済みの計算値は `Decimal | null`、入力と基準は `DecimalText | null`。`TicketResult` は `batches` と `gosaDigits` を持つ(2.10 が使う)。`AggregateResult` に計量桁は無く、計の〔A〕〔B〕の桁は個別列の `ColumnResult.keta` から取る
 - 1.2: 文言は `tanniryoMessages`(`kijunInvalid(kind)`、`shipDateFormat`、`shipDateRange`、`shipNoFormat`、`shipNoRange`、`gosaDigitsInvalid`、`noTickets`、`zeroKijunNotice`、`saved`、`warningText(warning)`、`failedMixNotFound`、`failedNoBins`、`failedUnreadable`)。設計の `noTicketsMessage` は `noTickets` にした。計算式の説明 `FORMULA_LINES` の記号は文字列(`〔A〕` `〔B〕` `差` を含む)
+- 1.3: `tests/tanniryo-fixtures.ts` に `seedJudgeSettings`、`seedTicketBatch`、`buildIndependentTicketInputs(db)`(SQL 直読みで `TicketInput[]` を作る独立入力)。空の扱いは NULL・空文字・空白のみ → null、'0' は値のまま。文字列項目(施工者名・現場名・呼び方・車番)は '' で、配合番号・発時刻・製造量・容積割増・ビン記号は null。3.1 の本番ローダーも同じ扱いにして、独立入力との一致を確認する
