@@ -34,7 +34,7 @@
   - _Requirements: 12.1_
 
 - [ ] 2. domain: 計算と印字行(純粋ロジック)
-- [ ] 2.1 (P) 順算・逆算・判定の共通規則を作る
+- [x] 2.1 (P) 順算・逆算・判定の共通規則を作る
   - 容積割増が正の数のときだけ使う規則、練量が 0 より大きいバッチだけを使う規則、骨材だけに表面水率を使い空欄は 0% として扱う規則、〔A〕〔B〕の割る数(製造量 × 容積割増。どちらかが空または 0 以下なら空欄)、同じバッチの骨材ごとの補正量(各列の値の配列)を受けて足し合わせる関数(水の補正に使う。補正量の求め方は順算 `f × 率/100`、逆算 `q − s` で呼び出し側が決める)を、小さな関数として用意する
   - 順算・逆算・判定は、これらを共通で使う(同じ規則を二重に書かない)
   - 完了条件: 容積割増(正・0・空)、練量(正・0・空)、表面水率(骨材・骨材以外・空欄)、割る数(正常・どちらかが空・0 以下)、補正量の合計を、テストで確認できる
@@ -234,3 +234,4 @@
 - 1.2: 文言は `tanniryoMessages`(`kijunInvalid(kind)`、`shipDateFormat`、`shipDateRange`、`shipNoFormat`、`shipNoRange`、`gosaDigitsInvalid`、`noTickets`、`zeroKijunNotice`、`saved`、`warningText(warning)`、`failedMixNotFound`、`failedNoBins`、`failedUnreadable`)。設計の `noTicketsMessage` は `noTickets` にした。計算式の説明 `FORMULA_LINES` の記号は文字列(`〔A〕` `〔B〕` `差` を含む)
 - 1.3: `tests/tanniryo-fixtures.ts` に `seedJudgeSettings`、`seedTicketBatch`、`buildIndependentTicketInputs(db)`(SQL 直読みで `TicketInput[]` を作る独立入力)。空の扱いは NULL・空文字・空白のみ → null、'0' は値のまま。文字列項目(施工者名・現場名・呼び方・車番)は '' で、配合番号・発時刻・製造量・容積割増・ビン記号は null。3.1 の本番ローダーも同じ扱いにして、独立入力との一致を確認する
 - 1.4: `tests/tanniryo-reference.ts` の `calculateReference(ticket, settings)` が、キー `行ID|バッチ番号または '-'|列番号`(`cellKey`/`cellText`)の対応表・警告・全体の合否を返す。骨材の〔A〕〔B〕・差・基準・合否は計の列(7 と 11)に置く。解釈した 11 点のうち 8 点を design の「仕様に無い境界の扱い」7〜10 に追記した。6.1 では「製造量は正で容積割増が 0 以下」のケースを足すこと
+- 2.1: `shared-rules.ts` の関数: `usableVolumeFactor(header)`、`usableBatches(batches)`(`UsableBatch { batch, volume }` を返す)、`surfaceRateOf(kind, rate)`(骨材以外は null、骨材の空欄は 0)、`divisor(header)`、`sumCorrections(corrections)`。数値として読めない文字列は空欄と同じ扱い。2.3〜2.5 はこの形に合わせる
