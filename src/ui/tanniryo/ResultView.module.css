@@ -1,0 +1,75 @@
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #ccc;
+}
+
+.summaryItem {
+  display: flex;
+  gap: 8px;
+}
+
+.summaryItem dt {
+  color: #555;
+}
+
+.summaryItem dd {
+  margin: 0;
+}
+
+.count {
+  margin: 0;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ticketHeading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.verdict {
+  font-weight: normal;
+}
+
+.verdictFail {
+  font-weight: bold;
+  border: 2px solid #b00020;
+  padding: 0 6px;
+  color: #b00020;
+}
+
+.warnings {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid #b26a00;
+  background: #fff4e0;
+  color: #7a4800;
+}
+
+.failedReason {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #b00020;
+  color: #b00020;
+}
+
+.empty {
+  margin: 0;
+}
