@@ -107,7 +107,7 @@
   - _Requirements: 7.10, 8.9, 8.10, 8.12, 9.2, 10.3_
 
 - [ ] 4. server/shukka: 登録・削除のアクション
-- [ ] 4.1 予定の登録・更新を作る
+- [x] 4.1 予定の登録・更新を作る
   - 登録: 契約・配合のコードがマスタに登録されているかを検査し、保存の中で同日・同契約・同配合の重複(出荷No-枝番入り)を拒否してから採番して保存する。結果として採番した出荷日・出荷No・枝番を返す。上限超過は拒否する
   - 更新: 数量・開始時刻・備考だけを更新し、対象がなければ「ほかの利用者が削除した可能性」のエラーにする。再取得は成功時のみ
   - 完了条件: 重複の拒否、2 つの接続から続けて登録したとき、後の側が先の側の保存結果を読んで採番し直して番号が重複しないこと(同一予定なら後の側は重複エラーで 1 件だけ成功)、片方が書き込み中なら使用中のエラーで保存されないこと、最大番号の削除後の再利用、未登録のコードの拒否、更新の項目制限を、一時 DB のテストで確認できる
@@ -272,3 +272,4 @@
 - 3.2: `tickets-repo.ts` の関数名: `findPlanSource(db, planKey): {contractCode, mixNo} | "none"`(4.3 が保存の中で最初に呼ぶ)、`findTicket(db, ticketKey): TicketKey | "none"`(4.4 が使う)、`NONE`、`insertTicketFromPlan`(予定が無いと素の Error を投げるので、必ず `findPlanSource` の後に同じトランザクションで呼ぶ)、`nextTicketNumbers`(`byPlan` は Map。その日の全予定を含み、伝票が無い予定は 1)、`nextTicketSeqOfPlan`、`nextDailyTicketSeq`、`countBatchesOfTicket`(DISTINCT batch_no)、`deleteTicket`(トランザクションなし)。`TicketRow.dailyTicketSeq` は DB の NULL を 0 で返す(6.x で 0 を空欄表示にするか判断)。
 - 3.3: `batches-repo.ts`(読み取りのみ。3.4 が書き込みを同じファイルに追記)。関数: `listBatchesOfDate`、`loadBatchDetailsOfDate`(Map: batchKeyToString → BatchDetailStored[])、`listDetailBins`(使用中 + そのバッチの登録済み。ラベルは `ビン{n} {材料名 ?? 記号}`)、`nextBatchNumbers`(`{byTicket: Map(ticketKeyToString→次のバッチ数), dailySeq}`)、`findDailySeqOwner`(自分を除く。NULL は一致しない)、`batchExists`。`BatchRow.dailyBatchSeq` は DB の NULL を 0 で返す(6.x で空欄表示にするか判断)。6.3 が Map を単純なオブジェクトに直す。ファイル別網羅率は 3.4 の後に判定。
 - 3.4: `batches-repo.ts` に `replaceBatch(db, key, header: BatchHeaderValues, rows: readonly ValidBatchDetail[]): void`(内部で `db.transaction` を使い、アクションの BEGIN IMMEDIATE の中ではセーブポイントになる。失敗は再 throw)と `deleteBatch(db, key): number`(0 なら 4.5 が not_found にする)を追加。`BatchHeaderValues` = `{dailyBatchSeq:number; weighTime:string|null; batchVolume:DecimalText|null}`。全ビン空欄の拒否は呼び出し側(4.4)の検査で行う(repo は 0 行でも置き換える)。
+- 4.1: `src/server/shukka/plan-actions.ts` は `createPlanActions(deps)` → `{ register }` と既定の `planActions`(revalidate は `/shukka/plans`)。4.2 は同じファイルに `remove` を追加する。登録の FormData は `mode`(new|update)+ planSchema の項目(update は shipNo/branchNo)。契約・配合は `checkCodeSelection` で保存の中で解決し、マスタの綴りに直してから重複確認・採番・保存する(大文字小文字違いは吸収)。未登録のエラーのキーは入力項目名 `contractCode` / `mixNo`。
