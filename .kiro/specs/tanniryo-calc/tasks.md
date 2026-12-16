@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - [ ] 1. 土台: 型・文言・テストの下ごしらえ・期待値の別実装
-- [ ] 1.1 計算の入力・結果・条件・印字行の型を定義する
+- [x] 1.1 計算の入力・結果・条件・印字行の型を定義する
   - 伝票 1 件の入力(ヘッダ、ビン、配合計画値、指示値、バッチと動荷重)、結果(列ごとの順算・逆算・判定、骨材の計、警告(対象外・あふれ)、計算できない伝票、全体の合否)、出力条件(範囲、基準 6 区分、差の桁、基準を印字するか。項目別エラーのキー名 `shipDateFrom` `shipDateTo` `shipNoFrom` `shipNoTo` `kijun1`〜`kijun6` `gosaDigits` を含む)、印字行の表(ヘッダ、列、ブロック、行、結合セル、警告、全体の合否、印字の指定)の型を、ロジックなしで定義する。業務数値は文字列の 10 進型か空(`null`)で表す
   - 設計の型の抜粋にない結果の型(順算・逆算・判定の列ごとの値、バッチごとの行、判定の結果、ヘッダ)は、後続の 2.3〜2.10 が必要とする項目まで、このタスクで決める。後続のタスクは型のファイルを編集しない(並行タスクの競合を避けるため。足りない型が見つかったら、そのタスクはブロックとして報告し、1.1 の範囲として追記する)
   - 完了条件: 型の検査(`npm run typecheck`)が通り、型だけを使う別実装(1.4)が書ける形になっている
@@ -227,3 +227,7 @@
   - 完了条件: 全体の確認コマンドがすべて終了コード 0 で、`structure.md` に追記がある
   - _Depends: 6.2, 6.3, 6.4_
   - _Requirements: 12.1, 12.3_
+
+## Implementation Notes
+
+- 1.1: `src/domain/tanniryo/types.ts` に、列の並びの定数(`COLUMN_COUNT`、`COLUMN_KINDS`、`AGGREGATE_COLUMN_INDEX`)、`ColumnPlan`、`PrintRowId`(24 件)、条件の項目キー(`CONDITION_FIELD_KEYS`)を置いた。2.2 は列の並びを再定義せず、この定数を使う。丸め済みの計算値は `Decimal | null`、入力と基準は `DecimalText | null`。`TicketResult` は `batches` と `gosaDigits` を持つ(2.10 が使う)。`AggregateResult` に計量桁は無く、計の〔A〕〔B〕の桁は個別列の `ColumnResult.keta` から取る
