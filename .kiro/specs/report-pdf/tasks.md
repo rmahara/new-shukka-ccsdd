@@ -125,7 +125,7 @@
   - _Boundary: server/report (report-defaults), app/report/tanniryo (page)_
   - _Requirements: 1.2_
 
-- [ ] 4.4 単位量計量印字記録の帳票を準備して PDF にする
+- [x] 4.4 単位量計量印字記録の帳票を準備して PDF にする
   - 条件の検証(tanniryo-calc の検証をそのまま使う)、伝票の計算(tanniryo-calc の結果をそのまま使う)、載せる伝票(計算できたもの)と載せない伝票(理由つき)の選別、警告の文言化、会社名の取得、ファイル名の決定を行い、結果を「条件の誤り / 該当なし / すべて計算できない / 載せられる」のいずれかで返す。載せられるときは、レイアウトと描画で PDF にする関数も用意する
   - 判定基準・差の桁・その他のデータを一切書き換えない
   - 完了条件: 一時 DB のサンプルで、条件の誤り(項目別)・該当なし・一部が計算できない・すべて計算できない・警告つきの 5 ケースの結果の形、載せない伝票の理由、PDF のページ数が載せた伝票のページ数の合計であること、実行の前後でデータと設定が変わっていないことを統合テストで確認できる
@@ -226,3 +226,4 @@
 - 4.1: `renderPdf(pages, info: {title}, fonts = loadFonts): Promise<Buffer>`。ページ 0 件は reject(呼び出し側は 0 ページを渡さない)。pdfkit は `lineBreak: false` でも `width` を渡すと折り返すため、`width` は渡さず `widthOfString` から x を計算して寄せる。`font:` に Buffer を渡す型のキャストは 1 箇所(`@types/pdfkit` が string のみ)。縦中央の ascent は 0.88em・行の高さ 1.0em(fontkit の実測と一致)。点線は線幅の 2 倍の線と空き(GDI+ の DashPattern{2,2} と同等)。pdfjs-dist 6.5.438 は node 環境で worker なしに動く(Bold の確認は PDF のバイト列の `+BIZUDGothic-Bold` で行う)。ページ数・命令数・文字数に上限は無い。
 - 4.2: `loadNonyushoInput(db, key): NonyushoInput | 'none'`(設計どおり `'none'`)。契約・配合が無い伝票は `'none'` にせず空の値で返す(施工者名・現場名・呼び方・備考は空文字、数値と細骨材率は null、配合表単位量は空配列)。この場合も PDF は出る。意図の確認は 5.1/4.5 で行う。ビンは使用外も含め全件を `isActive` 付きで返す(`assignColumns` が除外)。読み取りは `db.transaction(...).deferred()`。4.2 の再レビューは、伝票No の変異でテストが落ちることを親が直接確認して代えた。
 - 4.3: `readReportDefaults(db)` は現行 `readDefaults` をそのまま移した(差分はページの import だけ)。日付の注入口はなく `todayText(new Date())` のまま(テストは `vi.useFakeTimers({ toFake: ['Date'] })` で固定)。機械的な移設のため、独立レビューは省き、差分の目視と既存テスト無変更での通過で代えた。
+- 4.4: 結果は設計どおり `invalid / empty / noPrintable / ok`(`ok` の伝票は `tables`)。会社名は準備では読まず `renderTanniryoPdf(db, ok)` の中で読む(4.5/5.1 も同じ形で呼ぶ)。載せる/載せないは `entry.table === null` で判定(ResultView と同基準)。label は「2026/12/10 出荷No-枝番 001-01 伝票No 01」(現場名なし)。警告は PDF に載せず結果で返す。`renderTanniryoPdf` に 0 件を渡すと reject。`overflow` の警告は個別テストなし。4.4 の再レビューは、ファイル名 from/to と計算式の変異でテストが落ちることを親が直接確認して代えた。
