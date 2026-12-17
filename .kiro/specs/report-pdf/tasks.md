@@ -104,7 +104,7 @@
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 9.2_
 
 - [ ] 4. server: PDF の描画と帳票の準備
-- [ ] 4.1 フォントの読み込みと PDF の描画器を作る
+- [x] 4.1 フォントの読み込みと PDF の描画器を作る
   - 同梱フォントをプロセス内に読み込んでキャッシュし、描画命令の並びを 1 つの PDF にする。ページの大きさは命令のページの大きさに従い、テキストは枠の縦中央・指定の寄せで折り返さずに描き、線は点線を含めて描く。標準フォントは使わず、登録したフォントだけを使う
   - 生成の例外は握りつぶさずに呼び出し側へ伝える
   - 完了条件: 描画命令から作った PDF を `pdfjs-dist` で開き、ページ数が命令のページ数と一致すること、A4 縦と A5 横のページの大きさ、日本語(全角・半角カナ・〔A〕〔B〕・m³)の文字列を取り出せること、テキストの座標が命令と対応すること、全角と半角の幅が 2:1 であることを単体テストで確認できる。`pdfjs-dist` は legacy ビルドを、Vitest の node 環境で(worker を使わない形で)使えることも、このテストで確認する
@@ -223,3 +223,4 @@
 - 3.2: 【3.4 で対応】現行の印字は納入容積と累計の両方に ` m³` を付ける(`NonyushoLayout.cs` の `TsukeruTanni`)。要件 7.7 は納入容積のみ、7.8 の累計は数値のみ(データ層は要件どおり)。レイアウト(3.4)で累計の値が空でなければ ` m³` を付けて描き、納入容積には二重に付けない。宛先は施工者名が空でも `' 殿'`(現行どおり)。細骨材率は基本項目に含めた。不正な日付は入力をそのまま返す。`buildNonyushoBasic(input)`(型 `NonyushoBasic`)を 3.3 が `buildNonyushoData` で合成する。
 - 3.3: `buildNonyushoData(input)` が基本項目(3.2)と配合表・比を合成して返す。`buildNonyushoMix` も公開。列の割り当ては `assignColumns`(`NonyushoInput` から仮の `header` を持つ `TicketInput` を作って渡す。`assignColumns` は header を見ない)。比は小数 1 桁・ROUND_HALF_UP・`%` なし。水が 0 のとき `0.0`、割る数が 0 のとき空欄。混和材は区分 2 の列 1・2 だけを合算(混和剤は含めない)。負の単位量の境界テストは未追加(正規データでは起きない)。
 - 3.4: `layoutNonyusho({ data })` が A5 横 1 ページの `PageDrawing` を返す。累計の値だけに ` m³` を付ける(納入容積はデータ層で付与済み)。`CELL_PADDING = 3` は `nonyusho-layout.ts` 内の定数のまま(`layout-constants.test.ts` が `NONYUSHO_WIDTH` を完全一致で固定しているため、移すにはそのテストの更新が要る)。3.4 の再レビューは、文言変異で新テストが落ちることと 23 行への分割後に既存テストが全件通ることを親が直接確認して代えた。
+- 4.1: `renderPdf(pages, info: {title}, fonts = loadFonts): Promise<Buffer>`。ページ 0 件は reject(呼び出し側は 0 ページを渡さない)。pdfkit は `lineBreak: false` でも `width` を渡すと折り返すため、`width` は渡さず `widthOfString` から x を計算して寄せる。`font:` に Buffer を渡す型のキャストは 1 箇所(`@types/pdfkit` が string のみ)。縦中央の ascent は 0.88em・行の高さ 1.0em(fontkit の実測と一致)。点線は線幅の 2 倍の線と空き(GDI+ の DashPattern{2,2} と同等)。pdfjs-dist 6.5.438 は node 環境で worker なしに動く(Bold の確認は PDF のバイト列の `+BIZUDGothic-Bold` で行う)。ページ数・命令数・文字数に上限は無い。
