@@ -308,7 +308,7 @@ sequenceDiagram
 | 7.11 | セメント記号は最後の語(3 語以上) | nonyusho-data | `splitNominalName` | — |
 | 7.12 | 区切りは半角/全角空白・タブ | nonyusho-data | `splitNominalName` | — |
 | 7.13 | 呼び方が空なら空欄 | nonyusho-data | `splitNominalName` | — |
-| 7.14 | 配合表 13 列 | nonyusho-columns、nonyusho-data | `MIX_TABLE_COLUMNS` | — |
+| 7.14 | 配合表 13 列 | nonyusho-columns、nonyusho-data | `MIX_TABLE_COLUMN_INDEXES` | — |
 | 7.15 | 出荷指示配合値を使わない | nonyusho-data(入力に指示配合値を持たない) | `NonyushoInput` | — |
 | 7.16 | 水セメント比 | nonyusho-data | `waterCementRatio` | — |
 | 7.17 | 水結合材比 | nonyusho-data | `waterBinderRatio` | — |
