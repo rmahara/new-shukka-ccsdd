@@ -141,7 +141,7 @@
   - _Requirements: 2.2, 2.4, 2.5, 2.7, 3.7, 8.1_
 
 - [ ] 5. app / ui: ルート・画面・ボタン
-- [ ] 5.1 PDF 本体のルートを作る
+- [x] 5.1 PDF 本体のルートを作る
   - 単位量計量印字記録(出力条件の検索条件を受ける)と納入書(伝票キーを受ける)の 2 つの GET ルートを作る。`inline` で返し、ダウンロード指定のときは `attachment` にする。`Cache-Control: no-store`、Node 実行、動的実行。フレーム表示を妨げるヘッダは付けない
   - 条件の誤り・キー不正は 400、対象なし・伝票なしは 404、すべて計算できないは 422 で、日本語のメッセージを本文に返す。生成が失敗したら、詳細をサーバーのログに残し、「帳票の作成に失敗しました。」を 500 で返す
   - 完了条件: `npm run db:seed` で伝票入りにした一時 DB(`DATABASE_PATH` に一時ファイルを指定)で `npm run build` と `npx next start` を行い、`curl` で単位量計量印字記録のルートから PDF(`%PDF` で始まる)が取得できること(pdfkit が本番ビルドで動くことの前倒しの確認。失敗したら `next.config.ts` の `serverExternalPackages` に pdfkit と fontkit を足して直す)。加えて、ルートの単体テストで、正常(`application/pdf`、`%PDF` から始まる、期待のファイル名、ダウンロード指定の切り替え)、各エラーの状態と本文、生成の失敗(描画を失敗させる)で 500 とログが残ることを確認できる
@@ -228,3 +228,4 @@
 - 4.3: `readReportDefaults(db)` は現行 `readDefaults` をそのまま移した(差分はページの import だけ)。日付の注入口はなく `todayText(new Date())` のまま(テストは `vi.useFakeTimers({ toFake: ['Date'] })` で固定)。機械的な移設のため、独立レビューは省き、差分の目視と既存テスト無変更での通過で代えた。
 - 4.4: 結果は設計どおり `invalid / empty / noPrintable / ok`(`ok` の伝票は `tables`)。会社名は準備では読まず `renderTanniryoPdf(db, ok)` の中で読む(4.5/5.1 も同じ形で呼ぶ)。載せる/載せないは `entry.table === null` で判定(ResultView と同基準)。label は「2026/12/10 出荷No-枝番 001-01 伝票No 01」(現場名なし)。警告は PDF に載せず結果で返す。`renderTanniryoPdf` に 0 件を渡すと reject。`overflow` の警告は個別テストなし。4.4 の再レビューは、ファイル名 from/to と計算式の変異でテストが落ちることを親が直接確認して代えた。
 - 4.5: `prepareNonyusho(db, keyText | undefined)` は `invalidKey / notFound / ok{data, fileName}`、`renderNonyushoPdf(data, fileName)` は A5 横 1 ページ(title は拡張子なしのファイル名)。キー検証は `parseTicketKey`。ファイル名の伝票No はゼロ埋めなし(`納入書_2026-12-10_007-03_2.pdf`)。4.5 は独立レビューを省き、ファイル名の引数入れ替え・title・`NONE` 判定の 3 変異でテストが落ちることを親が直接確認して代えた。
+- 5.1: 本番ビルドで pdfkit・fontkit・フォントとも動いた(`next.config.ts` は変更なし、`serverExternalPackages` 不要、R-1 解消)。ただしフォントは `process.cwd()` 基準なので `next start` はリポジトリのルートで起動する前提(運用で守る)。ルートのテストは 2 ルート共通の `src/app/api/report/route.test.ts` 1 本(`// @vitest-environment node`、`openTempDb` + `registerDb`)。応答の組み立ては `src/app/api/report/_lib/responses.ts` に共通化。500 は `getLogger().error` に詳細を残し本文は定型文のみ。422/500 は本番では未確認(単体テストで確認)。5.1 は独立レビューを省き、download 判定・422 の状態・Cache-Control の変異でテストが落ちることを親が直接確認して代えた。
