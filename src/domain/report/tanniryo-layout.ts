@@ -8,7 +8,17 @@ import { TANNIRYO_FONT, TANNIRYO_INNER, TANNIRYO_SIZE } from './layout-constants
  *
  * このファイルの構成:
  * - 大きさの決定(下記。表の列幅・縦横の縮小率・ブロック・文字の大きさ)
- * - 行の置き方(タスク 2.2 がこの下に足す。computeSizing の結果 TicketSizing と flattenRows の行を使う)
+ * - 行の置き方と計算式の置き場所(下記 2.2。placeRows / placeFormula / layoutTicket)
+ *
+ * 使い方(後続タスク 2.3〜2.6):
+ * - layoutTicket(table, FORMULA_LINES.length) が 1 伝票ぶんの配置 TicketLayout を返す。
+ *   - rows[i] = { rowIndex(flattenRows の添字), blockNo, pageInTicket(0 始まり), top, height }
+ *   - pageBottoms[p] = 表ページ p の最後の行の下端(行 0 件は表の上端)。表ページ数 = tablePageCount
+ *   - 表の上端は全表ページで sizing.headingBottom(列見出しは全表ページで繰り返す)
+ *   - formula = { pageInTicket, top, height }(計算式の枠。null なら置かない)。次ページに置くとき
+ *     そのページは表を描かない(top は列見出しの上端 sizing.headingTop)
+ *   - pageCount = 描画するページ数(= max(tablePageCount, formula.pageInTicket + 1))
+ *   - sizing は computeSizing の結果(列の x・幅・見出しの位置・倍率)
  */
 
 export interface TicketSizing {
@@ -143,5 +153,148 @@ export function computeSizing(table: PrintTable): TicketSizing {
       TANNIRYO_FONT.body * Math.min(verticalScale, horizontalScale),
     ),
     headingFontSize: TANNIRYO_FONT.body * headingScale,
+  };
+}
+
+// ============================================================
+// 2.2 行の置き方と計算式の置き場所(現行 MakeGyoIchi / MakeShiki)
+// ============================================================
+
+/** 現行の判定の許容誤差 */
+const PLACE_TOLERANCE = 0.01;
+
+export interface RowPlacement {
+  /** flattenRows の添字 */
+  readonly rowIndex: number;
+  readonly blockNo: number;
+  /** 伝票の中のページ(0 始まり) */
+  readonly pageInTicket: number;
+  readonly top: number;
+  readonly height: number;
+}
+
+export interface PlacedRows {
+  readonly rows: readonly RowPlacement[];
+  /** 表ページごとの最後の行の下端。行 0 件のときは [top] */
+  readonly pageBottoms: readonly number[];
+}
+
+export interface FormulaPlacement {
+  readonly pageInTicket: number;
+  readonly top: number;
+  readonly height: number;
+}
+
+function blockSizeAt(blockNos: readonly number[], start: number): number {
+  let size = 0;
+  while (start + size < blockNos.length && blockNos[start + size] === blockNos[start]) size += 1;
+  return size;
+}
+
+/**
+ * 行を上から置く。ブロックが残りに入らず、ページの途中なら次ページの先頭へ送る。
+ * ブロックの途中でも、入らなければ次ページへ送る。ページ先頭には必ず 1 行置く(空ページなし)。
+ */
+export function placeRows(
+  blockNos: readonly number[],
+  rowHeight: number,
+  top: number,
+  bottom: number,
+): PlacedRows {
+  const rows: RowPlacement[] = [];
+  const pageBottoms: number[] = [];
+  const limit = bottom + PLACE_TOLERANCE;
+  let page = 0;
+  let y = top;
+  const nextPage = (): void => {
+    pageBottoms.push(y);
+    page += 1;
+    y = top;
+  };
+
+  let i = 0;
+  while (i < blockNos.length) {
+    const blockSize = blockSizeAt(blockNos, i);
+    if (y > top && y + blockSize * rowHeight > limit) nextPage();
+    for (let j = 0; j < blockSize; j += 1, i += 1) {
+      if (y > top && y + rowHeight > limit) nextPage();
+      rows.push({
+        rowIndex: i,
+        blockNo: blockNos[i]!,
+        pageInTicket: page,
+        top: y,
+        height: rowHeight,
+      });
+      y += rowHeight;
+    }
+  }
+  pageBottoms.push(y);
+  return { rows, pageBottoms };
+}
+
+/**
+ * 計算式の枠の位置。最終表ページの表の下端から 8 空けて入ればその下、入らなければ次ページの列見出しの上端。
+ * formulaCount が 0 以下なら置かない。
+ */
+export function placeFormula(
+  formulaCount: number,
+  lastTableBottom: number,
+  tablePageCount: number,
+  headingTop: number,
+  bottom: number,
+): FormulaPlacement | null {
+  if (formulaCount <= 0) return null;
+  const lines = Math.ceil(formulaCount / TANNIRYO_SIZE.formulaColumns);
+  const height = TANNIRYO_SIZE.formulaHeadingHeight + lines * TANNIRYO_SIZE.formulaRowHeight;
+  const top = lastTableBottom + TANNIRYO_SIZE.formulaGap;
+  if (top + height <= bottom + PLACE_TOLERANCE) {
+    return { pageInTicket: tablePageCount - 1, top, height };
+  }
+  return { pageInTicket: tablePageCount, top: headingTop, height };
+}
+
+export interface TicketLayout {
+  /** 描画するページ数 = max(表ページ数, 計算式のページ + 1) */
+  readonly pageCount: number;
+  /** 表を描くページ数(最低 1) */
+  readonly tablePageCount: number;
+  readonly rows: readonly RowPlacement[];
+  readonly pageBottoms: readonly number[];
+  readonly rowHeight: number;
+  readonly bodyFontSize: number;
+  readonly headingFontSize: number;
+  readonly columnWidth: number;
+  readonly formula: FormulaPlacement | null;
+  readonly sizing: TicketSizing;
+}
+
+/** 1 伝票ぶんの配置。副作用なし。formulaCount は FORMULA_LINES.length(22)。 */
+export function layoutTicket(table: PrintTable, formulaCount: number): TicketLayout {
+  const sizing = computeSizing(table);
+  const placed = placeRows(
+    sizing.blockNos,
+    sizing.rowHeight,
+    sizing.headingBottom,
+    TANNIRYO_INNER.bottom,
+  );
+  const tablePageCount = placed.pageBottoms.length;
+  const formula = placeFormula(
+    formulaCount,
+    placed.pageBottoms[tablePageCount - 1]!,
+    tablePageCount,
+    sizing.headingTop,
+    TANNIRYO_INNER.bottom,
+  );
+  return {
+    pageCount: Math.max(tablePageCount, formula === null ? 0 : formula.pageInTicket + 1),
+    tablePageCount,
+    rows: placed.rows,
+    pageBottoms: placed.pageBottoms,
+    rowHeight: sizing.rowHeight,
+    bodyFontSize: sizing.bodyFontSize,
+    headingFontSize: sizing.headingFontSize,
+    columnWidth: sizing.columnWidth,
+    formula,
+    sizing,
   };
 }

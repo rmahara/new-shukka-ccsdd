@@ -291,8 +291,8 @@ sequenceDiagram
 | 6.2 | 0.8 倍を下限に縮める | tanniryo-layout | `verticalScale` | — |
 | 6.3 | ブロックの切れ目で次ページへ | tanniryo-layout | `placeRows` | — |
 | 6.4 | 1 ページより大きいブロックは途中で送る | tanniryo-layout | `placeRows` | — |
-| 6.5 | 計算式は最終表ページの下に | tanniryo-layout | `placeFormulas` | — |
-| 6.6 | 入らなければ次ページの先頭 | tanniryo-layout | `placeFormulas` | — |
+| 6.5 | 計算式は最終表ページの下に | tanniryo-layout | `placeFormula` | — |
+| 6.6 | 入らなければ次ページの先頭 | tanniryo-layout | `placeFormula` | — |
 | 6.7 | 本文の文字は 5pt を下回らない | tanniryo-layout | `bodyFontSize` | — |
 | 6.8 | 行の高さ・ページ数を描画と一致 | tanniryo-layout、tanniryo-pages | `TicketLayout.pageCount` を描画が使う | — |
 | 7.1 | No. | nonyusho-data | `NonyushoData.no` | — |
@@ -443,7 +443,7 @@ export function layoutTanniryoDocument(input: TanniryoDocumentInput): readonly P
 - `yokoBairitsu`: 全行のすべてのセル文字列について `最大見積り幅(8pt)` を求め、`haba = 列幅 − 6` に収まれば 1、そうでなければ `haba / 最大幅`。列見出し(材料名・ビン記号)も同様に `headingFontSize` を求める
 - 行の高さ `rowHeight = 13.5 × tateBairitsu`
 - 行の置き方(`placeRows`): `y = top`、ブロックごとに、`y > top` かつ `y + ブロックの行数 × rowHeight > bottom + 0.01` なら次ページの先頭へ。ブロック内で `y > top` かつ `y + rowHeight > bottom + 0.01` なら途中で次ページへ。置いた行の下端を各ページの `pageBottoms` に記録
-- 計算式(`placeFormulas`): `高さ = 14 + ceil(件数 / 2) × 11`、`top = 最終表ページの下端 + 8`。`top + 高さ <= naka.下端 + 0.01` なら最終表ページ、そうでなければ次ページ(列見出しの上端から)。次ページに置くときそのページは表を描かない
+- 計算式(`placeFormula`): `高さ = 14 + ceil(件数 / 2) × 11`、`top = 最終表ページの下端 + 8`。`top + 高さ <= naka.下端 + 0.01` なら最終表ページ、そうでなければ次ページ(列見出しの上端から)。次ページに置くときそのページは表を描かない
 - `pageCount = max(tablePageCount, formulaPage + 1)`
 
 **ページの描画(`tanniryo-pages.ts`)**
