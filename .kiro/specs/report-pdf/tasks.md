@@ -177,7 +177,7 @@
   - _Requirements: 2.1, 2.3_
 
 - [ ] 6. 検証: E2E・サンプルの書き出し・全体確認
-- [ ] 6.1 単位量計量印字記録の PDF を E2E で確認する
+- [x] 6.1 単位量計量印字記録の PDF を E2E で確認する
   - 実際のビルドと起動のもとで、出力条件画面で結果を確認 → 「PDF を出力」→ プレビュー画面に表示とダウンロードのリンクが出る → PDF 本体が `application/pdf` で `%PDF` から始まり、期待のファイル名が `Content-Disposition` にあることを確認する。該当なしの条件では PDF の表示が出ずメッセージが出ることも確認する。業務データは、既存の E2E の補助(`e2e/shukka-helpers.ts` の契約・ビン・配合・予定・伝票・バッチの登録操作)で、合否が計算できる 1 伝票(動荷重つき)を画面から作り、終了時に既存の規約どおり画面から後始末する
   - 本番ビルドで pdfkit が正しく動くこと(設計のリスク R-1)を、この E2E の成功で確認する。失敗したら設定の追加で直す
   - 完了条件: 追加した E2E が通り、既存の E2E(起動時に業務テーブルが空であることの確認を含む)が引き続き通る
@@ -233,3 +233,4 @@
 - 5.3: ページ(Server Component)が `prepareTanniryoReport` を import すると pdfkit 0.21 の ICC パス(`new URL(...)`)がページのバンドルで解決できず `npm run build` が失敗した(API ルートは同じ連鎖でも通っていた)。`next.config.ts` の `serverExternalPackages` に `pdfkit` を追加して解消(R-1 の対処。設計の「next.config.ts 変更なし」の例外)。親が `next start` + seed の DB で、単位量・納入書の PDF 取得とプレビューの iframe を確認済み。代替案は `tanniryo-report.ts` を準備と描画に分けること。「PDF を出力」リンクの文言は `ResultView.tsx` 内の定数(`messages.ts` は境界外のため)。5.3 は独立レビューを省き、本番での動作確認とテストの通過(全体 2644 件)で代えた。
 - 5.4: 戻るリンクは固定の `/shukka/tickets`。`ticket` は `prepareNonyusho` が ok のときだけ `encodeURIComponent` して iframe とダウンロードに使い、他のクエリは引き継がない。5.2 と同じく表示だけの画面のため独立レビューは省き、実装の目視と全体 2653 件の通過で代えた。
 - 5.5: `Editor` の `extraActions` は未指定なら DOM 完全同一(Editor.test.tsx は末尾追記のみ、既存は変更なし)。`NonyushoButton` は未選択、または保存前の新規入力(`${planKey}|` で `parseTicketKey` に通らない)のとき案内を出して遷移しない。TicketEditor のテストは既存のモックが `push` を検証できないため新規ファイル `TicketEditor.nonyusho.test.tsx` に分けた。予定 0 件かつ行 0 件の分岐(Editor を使わない)ではボタンを出さない。案内の色 `#b00020` は直書き(CSS 変数なし)。独立レビューは省き、差分の目視(既存テストの削除 0 行)と全体 2664 件の通過で代えた。
+- 6.1: `e2e/report-pdf-tanniryo.spec.ts`(`describe.serial` 4 件、契約 PDFC1・配合 PDFMIX1・出荷日 2026-03-06、該当なしは 2026-03-07)。E2E 全体 51 件が通り、本番ビルドで pdfkit・フォントが動いた(R-1 解消、`next.config.ts` の追加変更なし)。`registerBatch` は `tanniryo-results.spec.ts` から簡略化して複製(共通化は見送り)。ダウンロードはリンクの href を `request` で GET して確認(ブラウザの実ダウンロード操作はしていない)。E2E のため独立レビューは省いた(変異でアサーションが効くことは実装担当が確認済み)。
