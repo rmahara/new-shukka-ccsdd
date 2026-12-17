@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - [ ] 1. 土台: 依存・フォント・共通の型と定数
-- [ ] 1.1 PDF 生成の依存と同梱フォントを用意する
+- [x] 1.1 PDF 生成の依存と同梱フォントを用意する
   - `pdfkit` と型定義 `@types/pdfkit` を依存に、PDF の中身を調べる `pdfjs-dist` を開発用の依存に追加する(`next.config.ts` は変更しない)
   - 帳票用フォント BIZ UDGothic の Regular と Bold(単体 TTF)を、公式リポジトリ(googlefonts/morisawa-biz-ud-gothic の `fonts/ttf/`)から取得して `assets/fonts/` に置く。同じ場所に、ライセンス全文と著作権表示の `OFL.txt`、取得元の URL・コミット・SHA-256・同梱の理由を書いた `README.md` を置く。取得は通常の証明書検証のまま行い、失敗したら回避せずに報告する
   - 完了条件: `npm ls pdfkit pdfjs-dist` で入っていること、2 つの TTF のサイズと SHA-256 が `README.md` の記載と一致すること、`OFL.txt` があること、`npm run typecheck` と `npm run build` が通ることを確認できる
@@ -208,3 +208,6 @@
   - _Boundary: .kiro/specs/report-pdf (verification record), .kiro/steering_
   - _Depends: 6.1, 6.2, 6.3_
   - _Requirements: 3.3, 9.3, 9.4, 9.6_
+
+## Implementation Notes
+- 1.1: 依存は既存方針に合わせて完全固定(pdfkit 0.21.0、@types/pdfkit 0.17.7、pdfjs-dist 6.5.438)。`.npmrc` に `ignore-scripts=true` があるが build は通る。フォントは公式 main `a58cc688…` から取得(README に SHA-256)。`.gitattributes` に `*.ttf binary` を追加済み。`OFL.txt` 冒頭の URL が mincho を指すのは公式の原文どおり。
