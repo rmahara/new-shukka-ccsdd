@@ -185,7 +185,7 @@
   - _Depends: 5.3_
   - _Requirements: 1.1, 1.5, 1.8, 1.9, 3.7_
 
-- [ ] 6.2 納入書の PDF を E2E で確認する
+- [x] 6.2 納入書の PDF を E2E で確認する
   - 出荷実績の画面で、伝票を選ばずに「納入書」を押してメッセージが出ること、伝票を選んで押すとプレビュー画面が開き、PDF 本体の取得でファイル名 `納入書_…` と `application/pdf` を確認する。業務データは画面から後始末する
   - 完了条件: 追加した E2E が通り、既存の E2E が引き続き通る
   - _Boundary: e2e (report-pdf-nonyusho)_
@@ -234,3 +234,4 @@
 - 5.4: 戻るリンクは固定の `/shukka/tickets`。`ticket` は `prepareNonyusho` が ok のときだけ `encodeURIComponent` して iframe とダウンロードに使い、他のクエリは引き継がない。5.2 と同じく表示だけの画面のため独立レビューは省き、実装の目視と全体 2653 件の通過で代えた。
 - 5.5: `Editor` の `extraActions` は未指定なら DOM 完全同一(Editor.test.tsx は末尾追記のみ、既存は変更なし)。`NonyushoButton` は未選択、または保存前の新規入力(`${planKey}|` で `parseTicketKey` に通らない)のとき案内を出して遷移しない。TicketEditor のテストは既存のモックが `push` を検証できないため新規ファイル `TicketEditor.nonyusho.test.tsx` に分けた。予定 0 件かつ行 0 件の分岐(Editor を使わない)ではボタンを出さない。案内の色 `#b00020` は直書き(CSS 変数なし)。独立レビューは省き、差分の目視(既存テストの削除 0 行)と全体 2664 件の通過で代えた。
 - 6.1: `e2e/report-pdf-tanniryo.spec.ts`(`describe.serial` 4 件、契約 PDFC1・配合 PDFMIX1・出荷日 2026-03-06、該当なしは 2026-03-07)。E2E 全体 51 件が通り、本番ビルドで pdfkit・フォントが動いた(R-1 解消、`next.config.ts` の追加変更なし)。`registerBatch` は `tanniryo-results.spec.ts` から簡略化して複製(共通化は見送り)。ダウンロードはリンクの href を `request` で GET して確認(ブラウザの実ダウンロード操作はしていない)。E2E のため独立レビューは省いた(変異でアサーションが効くことは実装担当が確認済み)。
+- 6.2: `e2e/report-pdf-nonyusho.spec.ts`(5 件、契約 PDFN1・配合 PDFNMIX1・出荷日 2026-03-08)。E2E 全体 56 件が通った。「選ばずに押す」確認は伝票 1 件がある状態で行を選ばずに押す形。ダウンロードは href の GET(6.1 と同じ)。独立レビューは省いた(変異で 2 つのアサーションが効くことは実装担当が確認済み)。
