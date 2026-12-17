@@ -1,15 +1,12 @@
-import { todayText } from '@/domain/shukka/dates';
 import {
   conditionToRaw,
   parseCondition,
   searchParamsToRaw,
-  type RawCondition,
   type SearchParamsInput,
 } from '@/domain/tanniryo/condition';
 import { CONDITION_FIELD_KEYS } from '@/domain/tanniryo/types';
-import { getDb, type Db } from '@/server/db/connection';
-import { readGosaDigits, readHanteiKijun } from '@/server/db/settings-repo';
-import { readShipDateBounds } from '@/server/db/tanniryo-repo';
+import { getDb } from '@/server/db/connection';
+import { readReportDefaults } from '@/server/report/report-defaults';
 import { buildResults } from '@/server/tanniryo/build-results';
 import { ResultView } from '@/ui/tanniryo/ResultView';
 import { TanniryoScreen } from './TanniryoScreen';
@@ -45,26 +42,6 @@ function toSearchKey(params: SearchParamsInput): string {
   return new URLSearchParams(entries).toString();
 }
 
-/** 保存済みの判定基準・差の桁と、実績の出荷日の範囲(なければ今日)から作る初期値。 */
-function readDefaults(db: Db): RawCondition {
-  const bounds = readShipDateBounds(db);
-  const today = todayText(new Date());
-  return {
-    shipDateFrom: bounds?.min ?? today,
-    shipDateTo: bounds?.max ?? today,
-    shipNoFrom: '',
-    shipNoTo: '',
-    kijun1: readHanteiKijun(db, 1),
-    kijun2: readHanteiKijun(db, 2),
-    kijun3: readHanteiKijun(db, 3),
-    kijun4: readHanteiKijun(db, 4),
-    kijun5: readHanteiKijun(db, 5),
-    kijun6: readHanteiKijun(db, 6),
-    gosaDigits: String(readGosaDigits(db)),
-    showKijun: false,
-  };
-}
-
 /** 画面名。結果の見出し(h2)と階層が飛ばないよう h1 に置く。 */
 function Page({ children }: { readonly children: React.ReactNode }) {
   return (
@@ -78,7 +55,7 @@ function Page({ children }: { readonly children: React.ReactNode }) {
 export default async function TanniryoPage({ searchParams }: TanniryoPageProps) {
   const params = await searchParams;
   const db = getDb();
-  const defaults = readDefaults(db);
+  const defaults = readReportDefaults(db);
 
   if (!hasSearchCondition(params)) {
     return (

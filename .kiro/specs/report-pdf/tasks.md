@@ -119,7 +119,7 @@
   - _Depends: 3.1_
   - _Requirements: 1.11, 2.6, 2.7_
 
-- [ ] 4.3 出力条件の既定値の取得を共有できる形に移す
+- [x] 4.3 出力条件の既定値の取得を共有できる形に移す
   - 出力条件画面のページにあった、保存済みの判定基準・差の桁と実績の出荷日の範囲から作る既定値の取得を、帳票の準備からも使える場所に移し、ページはそれを使う
   - 完了条件: 移した後も出力条件画面の既存のテストが変更なしで通ること、既定値の取得(実績なしで今日、実績ありで最小〜最大、基準の未登録は 0)が移した先の単体テストで確認できる
   - _Boundary: server/report (report-defaults), app/report/tanniryo (page)_
@@ -225,3 +225,4 @@
 - 3.4: `layoutNonyusho({ data })` が A5 横 1 ページの `PageDrawing` を返す。累計の値だけに ` m³` を付ける(納入容積はデータ層で付与済み)。`CELL_PADDING = 3` は `nonyusho-layout.ts` 内の定数のまま(`layout-constants.test.ts` が `NONYUSHO_WIDTH` を完全一致で固定しているため、移すにはそのテストの更新が要る)。3.4 の再レビューは、文言変異で新テストが落ちることと 23 行への分割後に既存テストが全件通ることを親が直接確認して代えた。
 - 4.1: `renderPdf(pages, info: {title}, fonts = loadFonts): Promise<Buffer>`。ページ 0 件は reject(呼び出し側は 0 ページを渡さない)。pdfkit は `lineBreak: false` でも `width` を渡すと折り返すため、`width` は渡さず `widthOfString` から x を計算して寄せる。`font:` に Buffer を渡す型のキャストは 1 箇所(`@types/pdfkit` が string のみ)。縦中央の ascent は 0.88em・行の高さ 1.0em(fontkit の実測と一致)。点線は線幅の 2 倍の線と空き(GDI+ の DashPattern{2,2} と同等)。pdfjs-dist 6.5.438 は node 環境で worker なしに動く(Bold の確認は PDF のバイト列の `+BIZUDGothic-Bold` で行う)。ページ数・命令数・文字数に上限は無い。
 - 4.2: `loadNonyushoInput(db, key): NonyushoInput | 'none'`(設計どおり `'none'`)。契約・配合が無い伝票は `'none'` にせず空の値で返す(施工者名・現場名・呼び方・備考は空文字、数値と細骨材率は null、配合表単位量は空配列)。この場合も PDF は出る。意図の確認は 5.1/4.5 で行う。ビンは使用外も含め全件を `isActive` 付きで返す(`assignColumns` が除外)。読み取りは `db.transaction(...).deferred()`。4.2 の再レビューは、伝票No の変異でテストが落ちることを親が直接確認して代えた。
+- 4.3: `readReportDefaults(db)` は現行 `readDefaults` をそのまま移した(差分はページの import だけ)。日付の注入口はなく `todayText(new Date())` のまま(テストは `vi.useFakeTimers({ toFake: ['Date'] })` で固定)。機械的な移設のため、独立レビューは省き、差分の目視と既存テスト無変更での通過で代えた。
