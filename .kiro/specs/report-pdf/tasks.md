@@ -112,7 +112,7 @@
   - _Depends: 1.1, 1.2_
   - _Requirements: 3.1, 3.2, 3.7_
 
-- [ ] 4.2 (P) 納入書の元データを読む読み取り専用の処理を作る
+- [x] 4.2 (P) 納入書の元データを読む読み取り専用の処理を作る
   - 伝票 1 件、同じ予定(出荷日・出荷No・枝番)の伝票の製造量と発時刻、契約の施工者名・現場名、配合(呼び方・呼び強度・スランプ・最大寸法・細骨材率・備考・配合表単位量)、ビン(桁・使用・記号・区分)、会社名・工場名を、1 回の読み取りにまとめて返す。伝票が無ければ見つからない旨を返す。SQL はプレースホルダー付きの参照のみにする
   - 完了条件: 一時 DB のサンプルで、納入書に要る項目がそろって読めること、伝票が無いキーで見つからないこと、実行の前後でデータが変わっていないことを統合テストで確認できる
   - _Boundary: server/db (nonyusho-repo)_
@@ -224,3 +224,4 @@
 - 3.3: `buildNonyushoData(input)` が基本項目(3.2)と配合表・比を合成して返す。`buildNonyushoMix` も公開。列の割り当ては `assignColumns`(`NonyushoInput` から仮の `header` を持つ `TicketInput` を作って渡す。`assignColumns` は header を見ない)。比は小数 1 桁・ROUND_HALF_UP・`%` なし。水が 0 のとき `0.0`、割る数が 0 のとき空欄。混和材は区分 2 の列 1・2 だけを合算(混和剤は含めない)。負の単位量の境界テストは未追加(正規データでは起きない)。
 - 3.4: `layoutNonyusho({ data })` が A5 横 1 ページの `PageDrawing` を返す。累計の値だけに ` m³` を付ける(納入容積はデータ層で付与済み)。`CELL_PADDING = 3` は `nonyusho-layout.ts` 内の定数のまま(`layout-constants.test.ts` が `NONYUSHO_WIDTH` を完全一致で固定しているため、移すにはそのテストの更新が要る)。3.4 の再レビューは、文言変異で新テストが落ちることと 23 行への分割後に既存テストが全件通ることを親が直接確認して代えた。
 - 4.1: `renderPdf(pages, info: {title}, fonts = loadFonts): Promise<Buffer>`。ページ 0 件は reject(呼び出し側は 0 ページを渡さない)。pdfkit は `lineBreak: false` でも `width` を渡すと折り返すため、`width` は渡さず `widthOfString` から x を計算して寄せる。`font:` に Buffer を渡す型のキャストは 1 箇所(`@types/pdfkit` が string のみ)。縦中央の ascent は 0.88em・行の高さ 1.0em(fontkit の実測と一致)。点線は線幅の 2 倍の線と空き(GDI+ の DashPattern{2,2} と同等)。pdfjs-dist 6.5.438 は node 環境で worker なしに動く(Bold の確認は PDF のバイト列の `+BIZUDGothic-Bold` で行う)。ページ数・命令数・文字数に上限は無い。
+- 4.2: `loadNonyushoInput(db, key): NonyushoInput | 'none'`(設計どおり `'none'`)。契約・配合が無い伝票は `'none'` にせず空の値で返す(施工者名・現場名・呼び方・備考は空文字、数値と細骨材率は null、配合表単位量は空配列)。この場合も PDF は出る。意図の確認は 5.1/4.5 で行う。ビンは使用外も含め全件を `isActive` 付きで返す(`assignColumns` が除外)。読み取りは `db.transaction(...).deferred()`。4.2 の再レビューは、伝票No の変異でテストが落ちることを親が直接確認して代えた。
