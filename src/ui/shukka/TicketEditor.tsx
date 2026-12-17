@@ -18,8 +18,14 @@ import {
 } from '@/domain/shukka/ticket';
 import { planKeyToString } from '@/domain/shukka/keys';
 import { toFieldErrors } from '@/domain/validation';
-import { Editor, type EditorColumn, type EditorFieldsContext } from '../Editor';
+import {
+  Editor,
+  type EditorColumn,
+  type EditorExtraActionsContext,
+  type EditorFieldsContext,
+} from '../Editor';
 import { FieldError, fieldErrorProps } from '../FieldError';
+import { NonyushoButton } from '../report/NonyushoButton';
 import { ShukkaDateField } from './ShukkaDateField';
 import styles from './TicketEditor.module.css';
 
@@ -279,6 +285,13 @@ export function TicketEditor({ rows, context, register, remove, onClose }: Ticke
     [context],
   );
 
+  const extraActions = useCallback(
+    ({ selectedKey }: EditorExtraActionsContext<string>) => (
+      <NonyushoButton selectedKey={selectedKey} />
+    ),
+    [],
+  );
+
   const hasNoPlans = context.plans.length === 0;
 
   return (
@@ -301,6 +314,7 @@ export function TicketEditor({ rows, context, register, remove, onClose }: Ticke
           renderFields={renderFields}
           messages={{ registered: registeredMessage }}
           onClose={onClose}
+          extraActions={extraActions}
         />
       )}
     </>

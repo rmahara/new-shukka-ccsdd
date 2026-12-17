@@ -169,7 +169,7 @@
   - _Depends: 4.5, 5.1, 5.2_
   - _Requirements: 2.2, 2.4_
 
-- [ ] 5.5 出荷実績の画面に「納入書」ボタンを足す
+- [x] 5.5 出荷実績の画面に「納入書」ボタンを足す
   - 共通のエディタに、選択中のキーを受けて操作を追加できる任意の差し込み口を足す(既存の挙動とテストは変えない)。納入書ボタンは、伝票が選ばれていなければその場に「納入書を出す伝票を一覧から選んでください。」を出して遷移せず、選ばれていれば納入書のプレビュー画面へ遷移する。出荷実績のエディタがこのボタンを渡す
   - 完了条件: ボタンの単体テストで、未選択でメッセージが出て遷移しないこと、選択中で期待のキーを持つ URL へ遷移すること、共通エディタと出荷実績の既存のテストが変更なしで通ること、エディタの差し込み口に何も渡さないときに表示が変わらないことを確認できる
   - _Boundary: ui (Editor extraActions), ui/shukka (TicketEditor), ui/report (NonyushoButton)_
@@ -232,3 +232,4 @@
 - 5.2: `PdfPreview` の props は `pdfSrc / downloadHref / fileName(iframe の title) / skipped{label,reason} / warnings{label,lines} / backHref / backLabel`。ダウンロードのリンクに `download` 属性は付けず、`?download=1` でサーバーが attachment を返す前提。見出しは h2 から(呼び出し側のページに h1)。色は ResultView と同じ直書きの値を再利用(CSS 変数は無い)。表示だけの部品のため独立レビューは省き、実装の目視とテスト 9 件の通過で代えた。
 - 5.3: ページ(Server Component)が `prepareTanniryoReport` を import すると pdfkit 0.21 の ICC パス(`new URL(...)`)がページのバンドルで解決できず `npm run build` が失敗した(API ルートは同じ連鎖でも通っていた)。`next.config.ts` の `serverExternalPackages` に `pdfkit` を追加して解消(R-1 の対処。設計の「next.config.ts 変更なし」の例外)。親が `next start` + seed の DB で、単位量・納入書の PDF 取得とプレビューの iframe を確認済み。代替案は `tanniryo-report.ts` を準備と描画に分けること。「PDF を出力」リンクの文言は `ResultView.tsx` 内の定数(`messages.ts` は境界外のため)。5.3 は独立レビューを省き、本番での動作確認とテストの通過(全体 2644 件)で代えた。
 - 5.4: 戻るリンクは固定の `/shukka/tickets`。`ticket` は `prepareNonyusho` が ok のときだけ `encodeURIComponent` して iframe とダウンロードに使い、他のクエリは引き継がない。5.2 と同じく表示だけの画面のため独立レビューは省き、実装の目視と全体 2653 件の通過で代えた。
+- 5.5: `Editor` の `extraActions` は未指定なら DOM 完全同一(Editor.test.tsx は末尾追記のみ、既存は変更なし)。`NonyushoButton` は未選択、または保存前の新規入力(`${planKey}|` で `parseTicketKey` に通らない)のとき案内を出して遷移しない。TicketEditor のテストは既存のモックが `push` を検証できないため新規ファイル `TicketEditor.nonyusho.test.tsx` に分けた。予定 0 件かつ行 0 件の分岐(Editor を使わない)ではボタンを出さない。案内の色 `#b00020` は直書き(CSS 変数なし)。独立レビューは省き、差分の目視(既存テストの削除 0 行)と全体 2664 件の通過で代えた。

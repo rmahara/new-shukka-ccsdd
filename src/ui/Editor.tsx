@@ -37,6 +37,12 @@ export interface EditorFieldsContext<V> {
   readonly changeValue: <F extends keyof V & string>(field: F, value: V[F]) => void;
 }
 
+/** `extraActions` に渡す、操作欄の追加ボタンの描画に必要な状態。 */
+export interface EditorExtraActionsContext<K> {
+  /** 一覧で選択中の行のキー。未選択は null。 */
+  readonly selectedKey: K | null;
+}
+
 export interface EditorProps<K, V> extends EditorStateProps<K, V> {
   readonly keyFields: readonly (keyof V & string)[];
   readonly columns: readonly EditorColumn<V>[];
@@ -46,6 +52,8 @@ export interface EditorProps<K, V> extends EditorStateProps<K, V> {
    */
   readonly renderFields: (context: EditorFieldsContext<V>) => ReactNode;
   readonly onClose: () => void;
+  /** 「閉じる」の隣に足す操作。渡さなければ何も足さない。 */
+  readonly extraActions?: (context: EditorExtraActionsContext<K>) => ReactNode;
   readonly messages?: EditorMessages;
   readonly confirmMessages?: { readonly register?: string; readonly delete?: string };
 }
@@ -124,12 +132,21 @@ interface ActionBarProps {
   readonly onRegister: () => void;
   readonly onDelete: () => void;
   readonly onClose: () => void;
+  readonly extra?: ReactNode;
 }
 
 /** 操作ボタンを見分ける印。確認の後にフォーカスを戻す先の特定に使う。 */
 const ACTION_ATTRIBUTE = 'data-editor-action';
 
-function ActionBar({ isSubmitting, isNew, onNew, onRegister, onDelete, onClose }: ActionBarProps) {
+function ActionBar({
+  isSubmitting,
+  isNew,
+  onNew,
+  onRegister,
+  onDelete,
+  onClose,
+  extra,
+}: ActionBarProps) {
   const busy = isSubmitting;
   return (
     <div className={styles.actions}>
@@ -145,6 +162,7 @@ function ActionBar({ isSubmitting, isNew, onNew, onRegister, onDelete, onClose }
       <button type="button" disabled={busy} onClick={onClose}>
         閉じる
       </button>
+      {extra}
     </div>
   );
 }
@@ -180,7 +198,16 @@ function useRestoreFocusAfterConfirm(
  * 状態管理は `useEditorState`、確認は `ConfirmDialog`(削除は既定「いいえ」、7.5)。
  */
 export function Editor<K, V>(props: EditorProps<K, V>) {
-  const { rows, keyOf, columns, renderFields, onClose, confirmMessages, ...stateOptions } = props;
+  const {
+    rows,
+    keyOf,
+    columns,
+    renderFields,
+    onClose,
+    extraActions,
+    confirmMessages,
+    ...stateOptions
+  } = props;
   const state = useEditorState<K, V>({ rows, keyOf, ...stateOptions });
   // 行の選択・「新規」のたびに増やし、入力欄を再マウントして内部の未確定入力を捨てる。
   const [resetCount, setResetCount] = useState(0);
@@ -235,6 +262,7 @@ export function Editor<K, V>(props: EditorProps<K, V>) {
           onRegister={state.requestRegister}
           onDelete={state.requestDelete}
           onClose={onClose}
+          extra={extraActions?.({ selectedKey: state.selectedKey })}
         />
       </section>
       <ConfirmDialog

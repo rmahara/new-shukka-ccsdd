@@ -327,3 +327,31 @@ describe('Editor', () => {
     expect(field('コード')).toHaveValue('A1');
   });
 });
+
+describe('Editor の extraActions', () => {
+  const buttonNames = () => screen.getAllByRole('button').map((b) => b.textContent);
+
+  test('渡さないとき、操作ボタンは既存の 4 つだけで、余計な要素を足さない', () => {
+    setup();
+
+    expect(buttonNames()).toEqual(['新規', '登録', '削除', '閉じる']);
+  });
+
+  test('渡したとき、「閉じる」の隣に描かれる', () => {
+    setup({ extraActions: () => <button type="button">追加</button> });
+
+    expect(buttonNames()).toEqual(['新規', '登録', '削除', '閉じる', '追加']);
+    expect(button('追加').parentElement).toBe(button('閉じる').parentElement);
+  });
+
+  test('selectedKey は未選択で null、行を選ぶと行のキーが渡る', async () => {
+    const { user } = setup({
+      extraActions: ({ selectedKey }) => <output aria-label="選択中">{String(selectedKey)}</output>,
+    });
+    expect(screen.getByLabelText('選択中')).toHaveTextContent('null');
+
+    await user.click(rowOf('大阪'));
+
+    expect(screen.getByLabelText('選択中')).toHaveTextContent('B2');
+  });
+});
