@@ -36,4 +36,4 @@ legacy-shukka(C# WinForms + SQLite の生コン出荷管理)を、Next.js(TypeSc
 - [x] master-data -- 契約・配合(配合表単位量への反映を含む)・計量ビンのマスタ管理。Dependencies: foundation
 - [x] shukka-flow -- 出荷予定・出荷実績(伝票)・動荷重の登録と、出荷No/枝番/伝票No/バッチの採番。Dependencies: foundation, master-data
 - [x] tanniryo-calc -- 単位量の順算・逆算、〔A〕〔B〕、差と合否判定、出力条件。Dependencies: foundation, master-data, shukka-flow
-- [ ] report-pdf -- 単位量計量印字記録(A4縦)と納入書(A5横)のサーバー側 PDF 生成。Dependencies: tanniryo-calc, shukka-flow, master-data
+- [x] report-pdf -- 単位量計量印字記録(A4縦)と納入書(A5横)のサーバー側 PDF 生成。Dependencies: tanniryo-calc, shukka-flow, master-data
