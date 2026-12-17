@@ -122,7 +122,7 @@ graph TB
 | Layer | Choice / Version | Role in Feature | Notes |
 |-------|------------------|-----------------|-------|
 | Frontend | Next.js 16.5 App Router、React 19、CSS Modules | プレビュー画面(`<iframe>`、ダウンロードリンク、警告表示)、納入書ボタン | `'use client'` は納入書ボタンのみ |
-| Backend | Route Handler(`runtime = 'nodejs'`、`force-dynamic`)、pdfkit ^0.21(+ `@types/pdfkit`) | PDF の生成と配信 | `serverExternalPackages` は不要(E2E で確認、R-1) |
+| Backend | Route Handler(`runtime = 'nodejs'`、`force-dynamic`)、pdfkit ^0.21(+ `@types/pdfkit`) | PDF の生成と配信 | Route Handler だけなら `serverExternalPackages` は不要だが、プレビュー画面(Server Component)が読み込むとビルドが失敗するため、`next.config.ts` の `serverExternalPackages` に `pdfkit` を追加した(実装 5.3、R-1 の対処) |
 | Data | better-sqlite3(読み取りのみ) | 納入書の元データ | 新しいテーブルなし |
 | Font | BIZ UDGothic Regular / Bold(TTF、OFL) | 日本語・等幅(全角:半角 = 2:1) | `assets/fonts/` に同梱 |
 | Test | Vitest、pdfjs-dist(devDependency)、Playwright | レイアウトの特性化、PDF のスモーク、E2E | |
@@ -172,7 +172,7 @@ src/app/report/
 src/ui/report/
 ├── PdfPreview.tsx              # <iframe> とダウンロードのリンク、載せなかった伝票・警告の表示(Server Component)
 ├── PdfPreview.module.css
-├── NonyushoButton.tsx          # 'use client'。未選択メッセージ、選択時はプレビュー画面へ遷移
+├── NonyushoButton.tsx          # 'use client'。未選択(保存前の新規入力も含む)ならメッセージ、選択時はプレビュー画面へ遷移
 └── NonyushoButton.module.css
 
 e2e/
