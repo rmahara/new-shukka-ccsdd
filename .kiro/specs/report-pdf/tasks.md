@@ -149,7 +149,7 @@
   - _Depends: 4.4, 4.5, 1.3_
   - _Requirements: 1.8, 1.9, 2.2, 2.5, 3.7, 3.8_
 
-- [ ] 5.2 (P) PDF の表示部品を作る
+- [x] 5.2 (P) PDF の表示部品を作る
   - ダウンロードのリンク、PDF を表示する `<iframe>`、載せなかった伝票と理由の一覧、警告(伝票の位置とビンが分かる形)、戻るリンクを並べる、状態を持たない部品を作る。印刷の操作は持たない
   - 完了条件: 部品のテストで、リンク先・iframe の `title` と `src`・載せなかった伝票と警告の表示・載せなかった伝票も警告も無いときにその欄が出ないこと・印刷の操作が無いことを確認できる
   - _Boundary: ui/report (PdfPreview)_
@@ -229,3 +229,4 @@
 - 4.4: 結果は設計どおり `invalid / empty / noPrintable / ok`(`ok` の伝票は `tables`)。会社名は準備では読まず `renderTanniryoPdf(db, ok)` の中で読む(4.5/5.1 も同じ形で呼ぶ)。載せる/載せないは `entry.table === null` で判定(ResultView と同基準)。label は「2026/12/10 出荷No-枝番 001-01 伝票No 01」(現場名なし)。警告は PDF に載せず結果で返す。`renderTanniryoPdf` に 0 件を渡すと reject。`overflow` の警告は個別テストなし。4.4 の再レビューは、ファイル名 from/to と計算式の変異でテストが落ちることを親が直接確認して代えた。
 - 4.5: `prepareNonyusho(db, keyText | undefined)` は `invalidKey / notFound / ok{data, fileName}`、`renderNonyushoPdf(data, fileName)` は A5 横 1 ページ(title は拡張子なしのファイル名)。キー検証は `parseTicketKey`。ファイル名の伝票No はゼロ埋めなし(`納入書_2026-12-10_007-03_2.pdf`)。4.5 は独立レビューを省き、ファイル名の引数入れ替え・title・`NONE` 判定の 3 変異でテストが落ちることを親が直接確認して代えた。
 - 5.1: 本番ビルドで pdfkit・fontkit・フォントとも動いた(`next.config.ts` は変更なし、`serverExternalPackages` 不要、R-1 解消)。ただしフォントは `process.cwd()` 基準なので `next start` はリポジトリのルートで起動する前提(運用で守る)。ルートのテストは 2 ルート共通の `src/app/api/report/route.test.ts` 1 本(`// @vitest-environment node`、`openTempDb` + `registerDb`)。応答の組み立ては `src/app/api/report/_lib/responses.ts` に共通化。500 は `getLogger().error` に詳細を残し本文は定型文のみ。422/500 は本番では未確認(単体テストで確認)。5.1 は独立レビューを省き、download 判定・422 の状態・Cache-Control の変異でテストが落ちることを親が直接確認して代えた。
+- 5.2: `PdfPreview` の props は `pdfSrc / downloadHref / fileName(iframe の title) / skipped{label,reason} / warnings{label,lines} / backHref / backLabel`。ダウンロードのリンクに `download` 属性は付けず、`?download=1` でサーバーが attachment を返す前提。見出しは h2 から(呼び出し側のページに h1)。色は ResultView と同じ直書きの値を再利用(CSS 変数は無い)。表示だけの部品のため独立レビューは省き、実装の目視とテスト 9 件の通過で代えた。
