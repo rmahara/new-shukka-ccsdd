@@ -16,7 +16,7 @@
   - _Boundary: domain/report (draw, layout-constants, messages)_
   - _Requirements: 2.3, 3.1, 3.4, 4.7, 4.8, 5.5, 6.1, 6.7, 8.2, 8.3_
 
-- [ ] 1.3 (P) PDF のファイル名と `Content-Disposition` の整形を作る
+- [x] 1.3 (P) PDF のファイル名と `Content-Disposition` の整形を作る
   - 単位量計量印字記録は `単位量計量印字記録_{開始日}_{終了日}.pdf`、納入書は `納入書_{出荷日}_{出荷No-枝番}_{伝票No}.pdf`(日付は `yyyy-MM-dd`)にする。ファイル名に使えない文字(`\ / : * ? " < > |` と制御文字)は `_` に置き換え、拡張子は常に `.pdf` にする
   - `Content-Disposition` は、ASCII の代替名と UTF-8 の名前を併記し、`inline` と `attachment` を選べるようにする。値に `"` や制御文字を含めない
   - 完了条件: 例のファイル名(開始日と終了日が同じ日でも同じ形)、無効文字の置き換え、`.pdf` が重ならないこと、ヘッダ値の形を単体テストで確認できる
@@ -212,3 +212,4 @@
 ## Implementation Notes
 - 1.1: 依存は既存方針に合わせて完全固定(pdfkit 0.21.0、@types/pdfkit 0.17.7、pdfjs-dist 6.5.438)。`.npmrc` に `ignore-scripts=true` があるが build は通る。フォントは公式 main `a58cc688…` から取得(README に SHA-256)。`.gitattributes` に `*.ttf binary` を追加済み。`OFL.txt` 冒頭の URL が mincho を指すのは公式の原文どおり。
 - 1.2: 材料列の左端の x は 252(= 左端 40 + 材料 160 + 単位 34 + バッチ 18)。design.md の「合計 252」は算術の誤記で、212 + 40 に直した。`reportMessages` のキー名と、設計に原文の無い文言(`invalidTicketKey`、`noPrintable`、リンク文言)は 1.2 で決めた。`HEADER_ITEMS` に項目キーを足してある。
+- 1.3: ファイル名の無効文字は拒否でなく `_` に置換する(現行は拒否)。`sanitizeFileNamePart` は先頭 `.` や Windows 予約名を扱わない(生成関数は固定の接頭辞が付くので出ない。固定接頭辞なしで使うときは要対策)。U+0080 の境界テストは未固定(実害なし)。
