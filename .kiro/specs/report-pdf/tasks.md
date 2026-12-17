@@ -155,7 +155,7 @@
   - _Boundary: ui/report (PdfPreview)_
   - _Requirements: 1.7, 1.8, 1.10, 3.9_
 
-- [ ] 5.3 単位量計量印字記録のプレビュー画面と、結果画面からの入口を作る
+- [x] 5.3 単位量計量印字記録のプレビュー画面と、結果画面からの入口を作る
   - 出力条件を検証し、誤りは項目別に、該当なしと「すべて計算できない」は理由つきのメッセージで、載せられるときは 5.2 の部品で PDF を表示する。結果画面(確認表示)の見出しの直後に、同じ条件で開く「PDF を出力」のリンクを、対象伝票があるときだけ追加する
   - 完了条件: ページと結果画面のテストで、5 ケース(誤り・該当なし・すべて計算できない・一部計算できない・載せられる)の表示、リンクの条件が画面の条件と同じであること、対象伝票が無いときにリンクが出ないこと、画面を開くだけでデータが変わらないことを確認できる
   - _Boundary: app/report/tanniryo/pdf (page), ui/tanniryo (ResultView)_
@@ -230,3 +230,4 @@
 - 4.5: `prepareNonyusho(db, keyText | undefined)` は `invalidKey / notFound / ok{data, fileName}`、`renderNonyushoPdf(data, fileName)` は A5 横 1 ページ(title は拡張子なしのファイル名)。キー検証は `parseTicketKey`。ファイル名の伝票No はゼロ埋めなし(`納入書_2026-12-10_007-03_2.pdf`)。4.5 は独立レビューを省き、ファイル名の引数入れ替え・title・`NONE` 判定の 3 変異でテストが落ちることを親が直接確認して代えた。
 - 5.1: 本番ビルドで pdfkit・fontkit・フォントとも動いた(`next.config.ts` は変更なし、`serverExternalPackages` 不要、R-1 解消)。ただしフォントは `process.cwd()` 基準なので `next start` はリポジトリのルートで起動する前提(運用で守る)。ルートのテストは 2 ルート共通の `src/app/api/report/route.test.ts` 1 本(`// @vitest-environment node`、`openTempDb` + `registerDb`)。応答の組み立ては `src/app/api/report/_lib/responses.ts` に共通化。500 は `getLogger().error` に詳細を残し本文は定型文のみ。422/500 は本番では未確認(単体テストで確認)。5.1 は独立レビューを省き、download 判定・422 の状態・Cache-Control の変異でテストが落ちることを親が直接確認して代えた。
 - 5.2: `PdfPreview` の props は `pdfSrc / downloadHref / fileName(iframe の title) / skipped{label,reason} / warnings{label,lines} / backHref / backLabel`。ダウンロードのリンクに `download` 属性は付けず、`?download=1` でサーバーが attachment を返す前提。見出しは h2 から(呼び出し側のページに h1)。色は ResultView と同じ直書きの値を再利用(CSS 変数は無い)。表示だけの部品のため独立レビューは省き、実装の目視とテスト 9 件の通過で代えた。
+- 5.3: ページ(Server Component)が `prepareTanniryoReport` を import すると pdfkit 0.21 の ICC パス(`new URL(...)`)がページのバンドルで解決できず `npm run build` が失敗した(API ルートは同じ連鎖でも通っていた)。`next.config.ts` の `serverExternalPackages` に `pdfkit` を追加して解消(R-1 の対処。設計の「next.config.ts 変更なし」の例外)。親が `next start` + seed の DB で、単位量・納入書の PDF 取得とプレビューの iframe を確認済み。代替案は `tanniryo-report.ts` を準備と描画に分けること。「PDF を出力」リンクの文言は `ResultView.tsx` 内の定数(`messages.ts` は境界外のため)。5.3 は独立レビューを省き、本番での動作確認とテストの通過(全体 2644 件)で代えた。

@@ -4,6 +4,11 @@
   gap: 24px;
 }
 
+.pdfLink {
+  align-self: flex-start;
+  color: inherit;
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

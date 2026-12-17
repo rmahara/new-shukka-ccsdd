@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import type { DecimalText } from '@/domain/numeric/decimal';
 import { calculateTicket } from '@/domain/tanniryo/calculate';
+import { conditionToSearchParams } from '@/domain/tanniryo/condition';
 import { tanniryoMessages } from '@/domain/tanniryo/messages';
 import { buildPrintTable } from '@/domain/tanniryo/print-table';
 import type {
@@ -318,3 +319,37 @@ const VERDICT_TEXTS: Readonly<Record<TicketVerdict, string>> = {
   pass: 'すべて合格',
   none: '判定なし',
 };
+
+describe('ResultView: PDF を出力 リンク', () => {
+  const pdfLink = () => screen.queryByRole('link', { name: 'PDF を出力' });
+
+  test('対象伝票があるとき、使った条件と同じ条件の URL で出す', () => {
+    renderView(ok(calculatedEntry(header(2, 1), 'pass')));
+
+    expect(pdfLink()).toHaveAttribute(
+      'href',
+      `/report/tanniryo/pdf?${conditionToSearchParams(CONDITION).toString()}`,
+    );
+  });
+
+  test('結果の見出しの直後(条件の要約より前)にある', () => {
+    renderView(ok(calculatedEntry(header(2, 1), 'pass')));
+
+    const heading = screen.getByRole('heading', { level: 2, name: '結果' });
+    expect(heading.nextElementSibling).toBe(pdfLink());
+    expect(pdfLink()?.nextElementSibling).toBe(screen.getByLabelText('使った条件'));
+  });
+
+  test('計算できない伝票だけでも、対象伝票があるので出す', () => {
+    renderView(ok(failedEntry(header(3, 1), tanniryoMessages.failedMixNotFound)));
+
+    expect(pdfLink()).toBeInTheDocument();
+  });
+
+  test('該当なし(対象伝票なし)のときは出さない', () => {
+    renderView({ kind: 'empty' });
+
+    expect(pdfLink()).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});

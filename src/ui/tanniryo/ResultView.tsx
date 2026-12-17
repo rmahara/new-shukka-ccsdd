@@ -1,5 +1,6 @@
 import { MATERIAL_KINDS } from '@/domain/master/material-kind';
 import { formatPlanNo } from '@/domain/shukka/keys';
+import { conditionToSearchParams } from '@/domain/tanniryo/condition';
 import { tanniryoMessages } from '@/domain/tanniryo/messages';
 import { warningLines } from '@/domain/tanniryo/print-table';
 import type {
@@ -25,6 +26,19 @@ const VERDICT_TEXT: Readonly<Record<TicketVerdict, string>> = {
 };
 
 const UNSPECIFIED = '指定なし';
+
+const PDF_LINK_TEXT = 'PDF を出力';
+const PDF_PREVIEW_PATH = '/report/tanniryo/pdf';
+
+/** 結果の計算に使った条件と同じ条件で、PDF のプレビュー画面を開くリンク(要件 1.1)。 */
+function PdfLink({ condition }: { readonly condition: TanniryoCondition }) {
+  const href = `${PDF_PREVIEW_PATH}?${conditionToSearchParams(condition).toString()}`;
+  return (
+    <a href={href} className={styles.pdfLink}>
+      {PDF_LINK_TEXT}
+    </a>
+  );
+}
 
 /** 「開始 〜 終了」の表示。両方空なら「指定なし」。 */
 function rangeText(from: string, to: string): string {
@@ -102,6 +116,7 @@ export function ResultView({ condition, result }: ResultViewProps) {
   return (
     <div className={styles.result}>
       <h2>結果</h2>
+      <PdfLink condition={condition} />
       <ConditionSummary condition={condition} />
       <p className={styles.count}>対象の伝票数: {result.tickets.length} 件</p>
       {result.tickets.map((entry) => (
