@@ -41,7 +41,7 @@
   - _Depends: 2.1_
   - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.8, 9.2, 9.5_
 
-- [ ] 2.3 罫線の規則を作る
+- [x] 2.3 罫線の規則を作る
   - 行と行の間の横線(判定ブロックと逆算ブロックの最初の行の上は太線、ブロックの区切りは細線、ブロックの中は点線)、単位・バッチ・材料列の左の縦線、材料列の区切り(見出し部分は常に引き、行の部分は結合セルの内側では引かない)、列見出しの下の横線と外枠を、位置と太さを持つ線の命令として作る
   - 完了条件: 線の種類(太 1.2、細 0.6、点線 0.4)の選択、判定と逆算の区切りが太線になること、骨材の結合セルの内側に縦線が無いことを、行の並びを与えた単体テストで確認できる
   - _Boundary: domain/report (tanniryo-rules)_
@@ -215,3 +215,4 @@
 - 1.3: ファイル名の無効文字は拒否でなく `_` に置換する(現行は拒否)。`sanitizeFileNamePart` は先頭 `.` や Windows 予約名を扱わない(生成関数は固定の接頭辞が付くので出ない。固定接頭辞なしで使うときは要対策)。U+0080 の境界テストは未固定(実害なし)。
 - 2.1: ブロック番号は `PrintBlock`(3 区分)でなく現行どおり行 ID 単位(diff/kijun/verdict のみ 1 ブロック。現行 `TanniryoGyoShubetsu` 24 種と `PrintRowId` は 1 対 1)。結合セルは現行どおり 1 列の幅で測る。縦の縮小率は 1 ページ目の空きだけで決める。列見出しの縮小率は見出しだけで決める。`TANNIRYO_INNER` を `layout-constants.ts` に追加済み。
 - 2.2: 配置は `tanniryo-layout.ts` に同居(`placeRows`/`placeFormula`/`layoutTicket`)、テストは `tanniryo-placement.test.ts`。表の上端は全ページ `headingBottom`(列見出しは各ページに繰り返す)。計算式が次ページのときの top は `headingTop`。`TicketLayout` は `sizing` も持つ。`layoutTicket` 経由で計算式が下端ぎりぎりに入るケースのテストは未追加(`placeFormula` 単体では境界を固定済み)。
+- 2.3: `buildTanniryoRules(table, layout, pageInTicket)` は `LineCommand` と外枠 1 つの `RectCommand` を返す(`RuleCommand`)。太線は行 ID `A`(判定の先頭)と `q`(逆算の先頭)の上。材料列の区切りは現行どおり行ごとに引く。点線は `dashed: true` だけを持ち、模様(2,2)への換算は 4.1 の描画器の担当。
