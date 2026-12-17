@@ -37,9 +37,10 @@
 **Location**: `/src/app/report/tanniryo/`(`/report/tanniryo`)
 **Purpose**: 結果の確認表示は GET の Server Component ページで行い、出力条件は `searchParams` に載せる(開き直し・戻る・進むで同じ結果になる)。表示では何も書き込まない。書き込むのは「保存」(判定基準と差の桁だけ)の Server Action のみで、`actions.ts` は `conditionActions` を呼ぶだけの薄い入口にする。条件の検証は `domain/tanniryo/condition.ts`(`parseCondition`)に置き、誤りは項目別に入力欄へ戻す
 
-### 帳票
-**Location**: `/src/server/report/`
-**Purpose**: PDF 生成。レイアウト定数(用紙・余白・列幅・フォントサイズ)を1か所に集約し、描画と分離する
+### 帳票(PDF)
+**Location**: `/src/domain/report/`(純粋)、`/src/server/report/`、`/src/server/db/nonyusho-repo.ts`、`/src/app/api/report/`、`/src/app/report/{tanniryo/pdf,nonyusho}/`、`/src/ui/report/`、`/assets/fonts/`
+**Purpose**: 「描画命令を挟む 2 層」。`domain/report/` は、印字表や納入書の項目から、`PageDrawing[]`(文字・線・矩形の命令。単位は 1/100 インチ)を作る純粋関数(レイアウト定数は `layout-constants.ts` に集約)。pdfkit に触れるのは `server/report/pdf-renderer.ts` だけで、フォントは `font-files.ts` が 1 回だけ読む。`tanniryo-report.ts`・`nonyusho-report.ts` が「条件の検証 → 読み込み → 組み立て → PDF 化」を行い、結果は種類(誤り・該当なし・計算できない・載せられる)で返す。PDF 本体は Route Handler(`/api/report/*`、`inline` / `?download=1` で attachment)、画面は Server Component のプレビュー(iframe は `PdfPreview`)。印刷はブラウザ内蔵のビューアに任せる
+**Example**: 帳票を足すときは、`domain/report/` にレイアウト、`server/report/` に準備と PDF 化、`app/api/report/` にルート、`app/report/` にプレビューを足す。検証の記録と目視比較の手順は `.kiro/specs/report-pdf/verification.md`
 
 ### テスト
 **Location**: 対象と同じ階層の `*.test.ts`、E2E は `/e2e/`
@@ -78,4 +79,4 @@ import { toRow } from './mapper'                    // 同一ディレクトリ�
 
 ---
 _Document patterns, not file trees. New files following patterns shouldn't require updates_
-_updated_at: 2026-12-16_
+_updated_at: 2026-12-17_

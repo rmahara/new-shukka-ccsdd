@@ -18,7 +18,7 @@ Next.js(App Router)によるフルスタック構成。UI・サーバー処理�
 - **10進演算ライブラリ**(decimal.js 等): 計算は必ずこれを使う
 - **SQLite ドライバ / クエリ層**(同期ドライバ + 軽量クエリビルダ/ORM): トランザクション内採番が書きやすいもの
 - **PDF 生成ライブラリ**: pdfkit を第一候補(座標描画・フォント埋め込み・保守継続)。pdf-lib 本家は更新停止のため避ける
-- **帳票フォント**: Noto Sans Mono CJK JP の単体 OTF/TTF(OFL。.ttc は pdfkit で扱いにくいので避ける)
+- **帳票フォント**: BIZ UDGothic(Regular と Bold、OFL)を `assets/fonts/` に同梱する。等幅ではないが、全角を半角の 2 倍幅で描くので、現行の MS Gothic 系の桁の感覚に合う。.ttc は pdfkit で扱いにくいので使わない。`process.cwd()` 基準で読むため、`next start` はリポジトリのルートで起動する
 - **スキーマ検証ライブラリ**(zod 等): 入力検証をサーバー・クライアントで共有
 
 ## Development Standards
@@ -71,9 +71,10 @@ Next.js(App Router)によるフルスタック構成。UI・サーバー処理�
 | ネイティブモジュールはサーバー側で `npm ci` | better-sqlite3 の .node は OS・Node ごとに別物のため |
 | Next.js は最新のパッチ版を使う | 2025年末に重大な脆弱性(CVE-2025-55182 ほか)があったため。内部サーバーでも例外にしない |
 | サーバー側 PDF 生成 | 端末・ブラウザによらず同一レイアウトにするため。現行の「Microsoft Print to PDF」依存は使えない |
-| 帳票フォントは再配布可能な日本語フォントを埋め込む | 現行の MS Gothic は再配布できないため(フォント選定は design で確定) |
+| 帳票フォントは BIZ UDGothic を埋め込む | 現行の MS Gothic は再配布できないため。OFL で再配布でき、全角:半角が 2:1 になり、単体の TTF で pdfkit に渡せる |
+| pdfkit は `serverExternalPackages` に入れる | Server Component(プレビュー画面)が pdfkit を読み込むと、ICC プロファイルのパス解決でビルドが失敗するため(Route Handler だけなら通る)。pdfkit・fontkit のテストでの確認は `pdfjs-dist`(legacy ビルド、worker なし)で行う |
 | 採番は DB のトランザクションと UNIQUE 制約で守る | 現行はアプリ側の `MAX+1` のみで、同時利用で衝突しうるため |
 
 ---
 _Document standards and patterns, not every dependency_
-_updated_at: 2026-12-09_
+_updated_at: 2026-12-17_
