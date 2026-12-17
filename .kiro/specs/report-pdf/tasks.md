@@ -133,7 +133,7 @@
   - _Depends: 1.3, 2.6, 4.1, 4.3_
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.10, 1.11, 3.7_
 
-- [ ] 4.5 納入書の帳票を準備して PDF にする
+- [x] 4.5 納入書の帳票を準備して PDF にする
   - 伝票キーの文字列を検証し(形が不正なら不正)、元データを読み、納入書の項目を組み立て、ファイル名を決め、レイアウトと描画で PDF にする。結果は「キー不正 / 見つからない / 載せられる」で返す。入力欄の未登録の値は使わず、常に登録済みの内容を読む
   - 完了条件: 一時 DB のサンプルで、キー不正・見つからない・載せられる(PDF が 1 ページ、A5 横、ファイル名が期待どおり)を統合テストで確認できる
   - _Boundary: server/report (nonyusho-report)_
@@ -227,3 +227,4 @@
 - 4.2: `loadNonyushoInput(db, key): NonyushoInput | 'none'`(設計どおり `'none'`)。契約・配合が無い伝票は `'none'` にせず空の値で返す(施工者名・現場名・呼び方・備考は空文字、数値と細骨材率は null、配合表単位量は空配列)。この場合も PDF は出る。意図の確認は 5.1/4.5 で行う。ビンは使用外も含め全件を `isActive` 付きで返す(`assignColumns` が除外)。読み取りは `db.transaction(...).deferred()`。4.2 の再レビューは、伝票No の変異でテストが落ちることを親が直接確認して代えた。
 - 4.3: `readReportDefaults(db)` は現行 `readDefaults` をそのまま移した(差分はページの import だけ)。日付の注入口はなく `todayText(new Date())` のまま(テストは `vi.useFakeTimers({ toFake: ['Date'] })` で固定)。機械的な移設のため、独立レビューは省き、差分の目視と既存テスト無変更での通過で代えた。
 - 4.4: 結果は設計どおり `invalid / empty / noPrintable / ok`(`ok` の伝票は `tables`)。会社名は準備では読まず `renderTanniryoPdf(db, ok)` の中で読む(4.5/5.1 も同じ形で呼ぶ)。載せる/載せないは `entry.table === null` で判定(ResultView と同基準)。label は「2026/12/10 出荷No-枝番 001-01 伝票No 01」(現場名なし)。警告は PDF に載せず結果で返す。`renderTanniryoPdf` に 0 件を渡すと reject。`overflow` の警告は個別テストなし。4.4 の再レビューは、ファイル名 from/to と計算式の変異でテストが落ちることを親が直接確認して代えた。
+- 4.5: `prepareNonyusho(db, keyText | undefined)` は `invalidKey / notFound / ok{data, fileName}`、`renderNonyushoPdf(data, fileName)` は A5 横 1 ページ(title は拡張子なしのファイル名)。キー検証は `parseTicketKey`。ファイル名の伝票No はゼロ埋めなし(`納入書_2026-12-10_007-03_2.pdf`)。4.5 は独立レビューを省き、ファイル名の引数入れ替え・title・`NONE` 判定の 3 変異でテストが落ちることを親が直接確認して代えた。
