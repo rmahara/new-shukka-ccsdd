@@ -14,6 +14,14 @@ export const TANNIRYO_PAGE = {
   marginY: 35,
 } as const;
 
+/** 余白を除いた内側の領域(u)。現行の naka と同じ。 */
+export const TANNIRYO_INNER = {
+  left: TANNIRYO_PAGE.marginX,
+  top: TANNIRYO_PAGE.marginY,
+  right: TANNIRYO_PAGE.widthU - TANNIRYO_PAGE.marginX,
+  bottom: TANNIRYO_PAGE.heightU - TANNIRYO_PAGE.marginY,
+} as const;
+
 export const TANNIRYO_FONT = {
   title: 14,
   header: 9,
