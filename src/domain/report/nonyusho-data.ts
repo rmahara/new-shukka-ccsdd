@@ -1,13 +1,17 @@
-import { add, toDecimal, type Decimal, type DecimalText } from '@/domain/numeric/decimal';
+import { add, div, mul, toDecimal, type Decimal, type DecimalText } from '@/domain/numeric/decimal';
 import { toDecimalText } from '@/domain/numeric/decimal-text';
+import { columnHeading, MIX_TABLE_COLUMN_INDEXES } from '@/domain/report/nonyusho-columns';
 import type {
   NonyushoData,
   NonyushoInput,
+  NonyushoMixColumn,
   NonyushoNominal,
   NonyushoPlanTicket,
 } from '@/domain/report/nonyusho-types';
+import { assignColumns } from '@/domain/tanniryo/columns';
+import type { TicketInput } from '@/domain/tanniryo/types';
 
-// 納入書の項目の組み立て(純粋関数)。基本項目(3.2)。配合表と比は 3.3 が同じファイルに足す。
+// 納入書の項目の組み立て(純粋関数)。基本項目(3.2)、配合表 13 列と水セメント比・水結合材比(3.3)。
 // 現行 NonyushoData.Kumitate と同じ規則。値は表示用の文字列で、空欄は ''。
 
 /** 備考の 1 行目(配合の種別)の固定文言。 */
@@ -122,4 +126,112 @@ export function buildNonyushoBasic(input: NonyushoInput): NonyushoBasic {
     sludgeRatio: '',
     remarks: [NONYUSHO_REMARK_MIX_KIND, input.mixRemarks],
   };
+}
+
+// ---------------------------------------------------------------------------
+// 配合表 13 列と比(3.3)
+// ---------------------------------------------------------------------------
+
+/** 15 列中の位置(現行 TanniryoRetsu)。 */
+const COLUMN_CEMENT = 0;
+const COLUMN_ADMIXTURE_1 = 1;
+const COLUMN_ADMIXTURE_2 = 2;
+const COLUMN_WATER = 3;
+const PERCENT = toDecimal('100' as DecimalText);
+const ZERO = toDecimal('0' as DecimalText);
+
+/** 納入書の入力から、列の割り当て(assignColumns)に要る分だけの TicketInput を作る。 */
+function toTicketInput(input: NonyushoInput): TicketInput {
+  const plannedAmounts: Record<number, DecimalText> = {};
+  for (const { binNo, unitAmount } of input.mixUnitAmounts) plannedAmounts[binNo] = unitAmount;
+  return {
+    // assignColumns は header・動荷重を見ない。型を満たすための最小値
+    header: {
+      shipDate: input.shipDate,
+      shipNo: 0,
+      branchNo: 0,
+      ticketSeq: input.ticketSeq,
+      contractorName: input.contractorName,
+      siteName: input.siteName,
+      mixNo: null,
+      callName: input.nominalName,
+      vehicleNo: input.vehicleNo,
+      departureTime: input.departureTime,
+      producedQuantity: input.producedQuantity,
+      volumeFactor: null,
+    },
+    bins: input.bins,
+    plannedAmounts,
+    instructedAmounts: {},
+    batches: [],
+  };
+}
+
+/** 15 列それぞれの単位量(Decimal)と整形後の文字列。ビンの無い列は null。 */
+interface MixSlot {
+  readonly amount: Decimal;
+  readonly text: string;
+}
+
+function mixSlots(input: NonyushoInput): readonly (MixSlot | null)[] {
+  const { slots } = assignColumns(toTicketInput(input));
+  const amountByBin = new Map(input.mixUnitAmounts.map((a) => [a.binNo, a.unitAmount]));
+  return slots.map((bin) => {
+    const text = bin === null ? undefined : amountByBin.get(bin.binNo);
+    if (bin === null || text === undefined) return null;
+    const amount = toDecimal(text);
+    return { amount, text: toDecimalText(amount, bin.decimals) };
+  });
+}
+
+function formatRatio(ratio: Decimal | null): string {
+  return ratio === null ? '' : toDecimalText(ratio, RATIO_DIGITS);
+}
+
+/** 水セメント比(%)= 水 ÷ セメント × 100。水が無い、セメントが無いか 0 なら null。 */
+function waterCementRatio(water: Decimal | null, cement: Decimal | null): Decimal | null {
+  if (water === null || cement === null || cement.isZero()) return null;
+  return mul(div(water, cement), PERCENT);
+}
+
+/** 水結合材比(%)= 水 ÷(セメント + 混和材の合計)× 100。水が無い、混和材の合計が 0、割る数が 0 なら null。 */
+function waterBinderRatio(
+  water: Decimal | null,
+  cement: Decimal | null,
+  admixtures: readonly (Decimal | null)[],
+): Decimal | null {
+  const admixtureTotal = admixtures.reduce<Decimal>(
+    (sum, a) => (a === null ? sum : add(sum, a)),
+    ZERO,
+  );
+  if (water === null || admixtureTotal.isZero()) return null;
+  const divisor = add(cement ?? ZERO, admixtureTotal);
+  if (divisor.isZero()) return null;
+  return mul(div(water, divisor), PERCENT);
+}
+
+/** 配合表 13 列(見出しは列名、値はビンの計量桁で整形。ビンの無い列は '')と、2 つの比。 */
+export function buildNonyushoMix(
+  input: NonyushoInput,
+): Pick<NonyushoData, 'mixColumns' | 'waterCementRatio' | 'waterBinderRatio'> {
+  const slots = mixSlots(input);
+  const amountAt = (index: number): Decimal | null => slots[index]?.amount ?? null;
+  const water = amountAt(COLUMN_WATER);
+  const cement = amountAt(COLUMN_CEMENT);
+  const mixColumns: readonly NonyushoMixColumn[] = MIX_TABLE_COLUMN_INDEXES.map((index) => ({
+    heading: columnHeading(index),
+    value: slots[index]?.text ?? '',
+  }));
+  return {
+    mixColumns,
+    waterCementRatio: formatRatio(waterCementRatio(water, cement)),
+    waterBinderRatio: formatRatio(
+      waterBinderRatio(water, cement, [amountAt(COLUMN_ADMIXTURE_1), amountAt(COLUMN_ADMIXTURE_2)]),
+    ),
+  };
+}
+
+/** 納入書の全項目(基本項目 + 配合表 + 比)を 1 つにまとめる。 */
+export function buildNonyushoData(input: NonyushoInput): NonyushoData {
+  return { ...buildNonyushoBasic(input), ...buildNonyushoMix(input) };
 }
