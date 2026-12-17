@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>legacy-shukka の Web 刷新: 作業のまとめ</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1d2430;--sub:#5b6676;--line:#d9dee6;--card:#fff;--acc:#1f5fbf;
+--j:#0b7a3b;--jbg:#e2f5e9;--h:#9a5b00;--hbg:#fdf0d5;--s:#1f5fbf;--sbg:#e3edfb;--n:#6b6b6b;--nbg:#ececec;--bad:#b42318;--badbg:#fdeceb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",system-ui,sans-serif;line-height:1.75;font-size:15px}
+.layout{display:flex;align-items:flex-start;max-width:1280px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:flex-start;width:272px;flex:0 0 272px;height:100vh;overflow:auto;padding:24px 16px 24px 24px;border-right:1px solid var(--line);background:#fff}
+nav.toc .ttl{font-weight:700;font-size:13px;color:var(--sub);margin:0 0 8px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:13.5px;line-height:1.45}
+nav.toc a:hover{background:var(--sbg);color:var(--acc)}
+nav.toc .legend{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+nav.toc .legend div{margin:4px 0}
+main{flex:1 1 auto;min-width:0;padding:32px 40px 80px;max-width:960px}
+h1{font-size:26px;line-height:1.35;margin:0 0 6px}
+h2{font-size:21px;margin:48px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--line);scroll-margin-top:12px}
+h3{font-size:16.5px;margin:26px 0 8px}
+p{margin:8px 0}
+.lead{color:var(--sub);margin:0 0 18px}
+.tag{display:inline-block;font-size:11px;line-height:1;font-weight:700;padding:3px 6px;border-radius:999px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.tag.j{color:var(--j);background:var(--jbg)} .tag.h{color:var(--h);background:var(--hbg)} .tag.s{color:var(--s);background:var(--sbg)} .tag.n{color:var(--n);background:var(--nbg)}
+table{border-collapse:collapse;width:100%;margin:12px 0 18px;background:var(--card);font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eef1f6;font-weight:700;white-space:nowrap}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--sub);margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.warn{background:var(--badbg);border-color:#f2c1bd}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--sub);margin-top:2px}
+pre.flow{background:#101828;color:#e6edf7;padding:16px 18px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.7;font-family:"Cascadia Mono",Consolas,monospace}
+code{background:#eef1f6;padding:1px 5px;border-radius:4px;font-size:12.5px;font-family:Consolas,monospace}
+.bars{margin:10px 0 6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 190px;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-row .lab{color:var(--fg)}
+.track{background:#e8ecf2;border-radius:5px;height:20px;overflow:hidden}
+.fill{height:100%;border-radius:5px}
+.fill.j{background:#2e9e5b}.fill.h{background:#e0a030}.fill.s{background:#4a86d8}.fill.n{background:repeating-linear-gradient(45deg,#d4d4d4,#d4d4d4 6px,#eee 6px,#eee 12px)}
+.bar-row .val{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul,ol{padding-left:22px;margin:8px 0} li{margin:3px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.layout{display:block}nav.toc{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:20px 16px 60px}.cols{grid-template-columns:1fr}.bar-row{grid-template-columns:100px 1fr 150px}table{display:block;overflow-x:auto}}
+@media print{nav.toc{display:none}main{max-width:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="目次">
+<p class="ttl">目次</p>
+<ol><li><a href="#s1">1. 概要</a></li><li><a href="#s2">2. 使ったツール</a></li><li><a href="#s3">3. 作業の流れ</a></li><li><a href="#s4">4. テスト結果</a></li><li><a href="#s5">5. 数字で見る</a></li><li><a href="#s6">6. 何が効率的だったか</a></li><li><a href="#s7">7. 途中で見つかった問題</a></li><li><a href="#s8">8. cc-sdd の優れているところ</a></li><li><a href="#s9">9. 限界と課題</a></li><li><a href="#s10">10. 合うプロジェクト・合いにくいプロジェクト</a></li><li><a href="#s11">11. 次にやること</a></li></ol>
+
+<div class="legend">
+<div>札の意味</div>
+<div><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 私がコマンドを実行して確かめた値</div>
+<div><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span> サブエージェントや文書の報告をそのまま書いた値(再確認なし)</div>
+<div><span class="tag s" title="会話から数えた、または見積もった値">推定</span> 会話から数えた、または見積もった値</div>
+<div><span class="tag n" title="記録がない">記録なし</span> 記録がない(数字を作っていない)</div>
+</div>
+</nav>
+<main>
+
+<h1>legacy-shukka の Web 刷新: 作業のまとめ</h1>
+<p class="lead">Claude Code + cc-sdd(Kiro 流の仕様駆動開発)で、C# WinForms + SQLite の出荷システムを Next.js の Web システムに作り直した記録です。
+「AI ツールで既存システムの刷新をやるとき、どのツールが何に向くか」を比べるための読み物で、宣伝ではありません。
+この文書の数字には、出どころの札が付いています(左の目次の下に凡例があります)。札のない数字は書いていません。</p>
+
+<h2 id="s1">1. 概要</h2>
+<h3>何を作ったか</h3>
+<p>現行の <code>legacy-shukka</code>(C# WinForms + SQLite の出荷管理)の業務ルールと計算結果を保ったまま、ブラウザで使える Web システムに作り直しました。
+範囲は 5 つの spec です。</p>
+<ol>
+<li><b>foundation</b>: 設定・DB 接続・マイグレーション・ログ・共通 UI の土台</li>
+<li><b>master-data</b>: 契約・配合・計量ビンの登録画面</li>
+<li><b>shukka-flow</b>: 出荷予定 → 伝票 → 計量バッチの入力と採番</li>
+<li><b>tanniryo-calc</b>: 単位量の計算と合否判定、結果の確認表示</li>
+<li><b>report-pdf</b>: 単位量計量印字記録(A4 縦)と納入書(A5 横)の PDF 出力</li>
+</ol>
+<h3>成果物と動かし方</h3>
+<ul>
+<li>リポジトリ: <code>rmahara/new-shukka-ccsdd</code>(GitHub、ブランチ main)。構成は Next.js 16 の App Router、React 19、TypeScript(strict)、better-sqlite3、pdfkit。</li>
+<li>起動: リポジトリ直下の <code>start.bat</code>(初回は <code>npm ci</code> と <code>npm run build</code> を自動で実行し、<code>next start</code> で起動)。</li>
+<li>DB のマイグレーションは、サーバーを起動するたびに、リクエストを受け付ける前に自動で走ります(<code>src/instrumentation.ts</code> → <code>src/server/startup.ts</code>)。</li>
+<li>起動時に業務データは入れません。確認用のサンプルは <code>npm run db:seed</code> で明示的に入れます(旧 DB の移行は対象外)。</li>
+<li>設計・要件・タスクは <code>.kiro/specs/&lt;spec&gt;/</code>、プロジェクト共通の決まりは <code>.kiro/steering/</code> にあります。</li>
+</ul>
+<h3>主な数字</h3>
+<div class="kpis">
+<div class="kpi"><div class="v">189<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></div><div class="l">コミット数(最初〜最後: 8 日 3 時間 59 分<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>)</div></div>
+<div class="kpi"><div class="v">2,668<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></div><div class="l">自動テスト通過(スキップ 3<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>、失敗 0<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>)</div></div>
+<div class="kpi"><div class="v">56<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></div><div class="l">実ブラウザの動作テスト(Playwright)の通過</div></div>
+<div class="kpi"><div class="v">16,521<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></div><div class="l">実装コードの行数(テストコードは 34,444<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>)</div></div>
+<div class="kpi"><div class="v">309<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></div><div class="l">使ったサブエージェントの数(完了通知の task-id の種類)</div></div>
+<div class="kpi"><div class="v">約 22.5 時間<span class="tag s" title="会話から数えた、または見積もった値">推定</span></div><div class="l">作業時間の合計(暦上は 8 日 3 時間 59 分。詳しくは 5 章)</div></div>
+</div>
+<p class="note">「実測」は、この文書を書く時点で私がコマンドを実行して取り直した値です。サブエージェントや過去の文書が「全部通った」と報告した件数は、そのまま信じず、最終の件数だけ取り直しました。段階ごとの推移(第 4 章)は取り直せないので「報告」の札です。</p>
+
+<h2 id="s2">2. 使ったツール</h2>
+<h3>使ったもの</h3>
+<table>
+<tr><th>道具</th><th>どう使ったか</th></tr>
+<tr><td>Claude Code(Sonnet 5.5)</td><td>進行役(この会話)。仕様の作成、サブエージェントへの指示、検証、コミットを担当。主会話のツール呼び出しは合計 1,029 回<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>(内訳は第 5 章)。</td></tr>
+<tr><td>cc-sdd(Kiro 流の Skills、日本語)</td><td>セットアップのコミットが最初のコミット(2026-12-09)。<code>/kiro-discovery</code> → <code>/kiro-spec-requirements</code> → <code>/kiro-spec-design</code> → <code>/kiro-spec-tasks</code> → <code>/kiro-impl</code> → <code>/kiro-validate-impl</code> の順に使用。</td></tr>
+<tr><td>サブエージェント</td><td>実装担当・レビュー担当・調査担当として 309<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 回起動(Agent ツールの呼び出しは 308<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 回)。種類は general-purpose 253<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>、Explore 3<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>、<code>code-modernization:legacy-analyst</code> 1<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>、種類の指定なし 51<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。</td></tr>
+<tr><td>Vitest 5 + Testing Library</td><td>単体・統合・画面テスト。カバレッジはファイルごとに 80% 以上をしきい値にした。</td></tr>
+<tr><td>Playwright</td><td>実ブラウザの動作テスト。本番ビルドを一時の DB で起動して実行。</td></tr>
+<tr><td>ESLint / Prettier / tsc</td><td>層の依存方向(domain ← server・ui ← app)を ESLint の規則で強制。CI 相当の <code>npm run check</code> に含めた。</td></tr>
+<tr><td>pdfjs-dist</td><td>生成した PDF を Node のテストで読み戻し、ページ数と文字の位置を確かめた。</td></tr>
+<tr><td>手作業の変異確認</td><td>実装を 1 か所壊してテストが落ちるかを見る確認。独立レビューを省いたタスクの代わりに私が行った。</td></tr>
+</table>
+<h3>cc-sdd のスキルの呼び出し回数(主会話の Skill ツール)</h3>
+<p>合計 22 回<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。内訳は、kiro-spec-init 4、kiro-spec-tasks 4、kiro-validate-impl 4、kiro-spec-design 3、kiro-spec-requirements 2、kiro-impl 2、kiro-steering 1、kiro-discovery 1、kiro-spec-quick 1 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。
+これとは別に、人がスラッシュコマンドで起動した回数が 15<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 回あります(第 5 章)。</p>
+<h3>使わなかった機能</h3>
+<ul>
+<li><code>kiro-validate-gap</code>、<code>kiro-validate-design</code>、<code>kiro-spec-batch</code>、<code>kiro-steering-custom</code>: Skill ツールの呼び出し記録に無い<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。仕様の設計検証や、複数 spec の一括生成は使っていません。</li>
+<li>複数エージェントを台本で束ねる <code>Workflow</code> ツール: 使っていません(記録に無い<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>)。サブエージェントは進行役が 1 タスクずつ起動しました。</li>
+<li><code>code-modernization</code> の <code>modernize-*</code> スキル: 今回は呼んでいません。旧システムの調査で <code>legacy-analyst</code> エージェントを 1 回使っただけです。</li>
+<li>この文書を作る依頼にあった「vibe」: 使えるスキルの一覧に見当たらず、使っていません。</li>
+</ul>
+
+<h2 id="s3">3. 作業の流れ</h2>
+<pre class="flow">現行の調査(legacy-analyst + 進行役)
+   │  docs/legacy-analysis/ に現行仕様を書き出す
+   ▼
+/kiro-discovery ──► roadmap.md で 5 つの spec に分割(依存順)
+   │
+   ▼  spec ごとに繰り返す(人の承認が各段階にある)
+requirements ─► design ─► tasks ─► ★人が承認
+   │
+   ▼  /kiro-impl(1 タスクずつ)
+ ┌─ 実装担当サブエージェント(テストを先に書く)
+ │      │ READY_FOR_REVIEW
+ │      ▼
+ │  独立レビュー(別のサブエージェント)── REJECTED ─► 実装担当へ差し戻し
+ │      │ APPROVED
+ │      ▼
+ └─ 進行役が検証 → tasks.md を [x] → 明示したファイルだけ git add → commit
+   │
+   ▼
+/kiro-validate-impl(全タスクが終わったあとの通しの検証: GO / NO-GO)
+   │
+   ▼
+人が「プッシュで」と指示したときだけ push</pre>
+<h3>各段階の手順</h3>
+<ol>
+<li><b>調査</b>: 現行の C# ソースを読み、データモデル・業務ルール・帳票と計算の仕様を 5 つの文書にした(<code>docs/legacy-analysis/</code>、最初のコミットの 13 分後)。</li>
+<li><b>分割</b>: discovery で「何を作るか・作らないか」を決め、spec 5 つを依存順に並べた。</li>
+<li><b>仕様の 3 段階</b>: 要件(EARS 形式)→ 設計(責務の境界・ファイル構成・テスト方針)→ タスク(1〜3 時間の単位、各タスクに「できた状態」を書く)。各段階で人が承認する。</li>
+<li><b>実装</b>: 1 タスクにつき、実装担当が 1 体。完了後に別のレビュー担当が差分を読んで判定。通ったら進行役がコミット。</li>
+<li><b>通しの検証</b>: 全タスクのあと、全体のテスト・ビルド・要件の網羅・設計との整合を、別のサブエージェントが確認。</li>
+</ol>
+<h3>spec ごとのコミット(コミットメッセージの <code>種別(spec名)</code> で分類)</h3>
+<table>
+<tr><th>spec</th><th>コミット数</th><th>最初 → 最後のコミット</th></tr>
+<tr><td>foundation</td><td class="num">45 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-09 13:56 → 12-10 12:08 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>master-data</td><td class="num">32 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-10 16:07 → 12-16 15:44 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>(途中に別 spec 由来の修正が混ざる)</td></tr>
+<tr><td>shukka-flow</td><td class="num">36 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-11 11:47 → 12-16 15:53 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>tanniryo-calc</td><td class="num">36 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-16 15:55 → 12-16 23:36 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>report-pdf</td><td class="num">33 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-17 09:31 → 12-17 17:32 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>その他(セットアップ・現行調査・steering・start.bat)</td><td class="num">7 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>12-09 13:32 → 12-16 23:39 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+</table>
+<p class="note">コミットのある日は 5 日です(12-09、12-10、12-11、12-16、12-17)。12-12〜12-15 はコミットがありません。人の作業時間の記録は無いので、日数と時刻の幅だけを書いています。</p>
+<h3>人が下した主な決定</h3>
+<table>
+<tr><th>いつ</th><th>決定(人の言葉)</th><th>効いたところ</th></tr>
+<tr><td>12-09</td><td>「このフォルダに cc-sddをセットアップして、legacy-shukka の出荷処理を調べて、Webシステムに刷新したい。」</td><td>作業の起点</td></tr>
+<tr><td>12-09</td><td>「publicでOK、seedのデータもすべてサンプルです。」</td><td>旧 DB の移行を対象外にできた(roadmap の Out に記載)</td></tr>
+<tr><td>12-09</td><td>「慎重で進めて」</td><td>仕様づくりを慎重に進める指示(この指示の意図は記録なし)</td></tr>
+<tr><td>12-10〜12-17</td><td>各 spec の要件・設計・タスクに「承認」(スラッシュコマンドの起動と合わせて)</td><td>3 段階の承認ゲート</td></tr>
+<tr><td>12-11</td><td>「指摘の内容がつかめないので、git対象外のHTMLファイルを作成して、説明してください。」</td><td>レビュー指摘を人が理解できる形にしてから判断した</td></tr>
+<tr><td>12-11</td><td>直前の指摘への回答(「1. A 2. A 3.1 OK 3.2 区別しない 4. OK」)</td><td>指摘への対応方針が決まった(指摘の中身は記録の要約からは特定できていない)</td></tr>
+<tr><td>12-16</td><td>「保存しない」「初期値? 元のDBに入ってないの?」「あと起動するバッチファイル作って」</td><td>質問への回答と、<code>start.bat</code> の追加(同日のコミット)</td></tr>
+<tr><td>12-16</td><td>「確認点はすべてOKです。承認」</td><td>確認点への一括の承認</td></tr>
+<tr><td>12-17</td><td>report-pdf の 4 つの質問への回答: 納入書の固定項目は現行どおり、記号は現行どおり、PDF の表示はブラウザ内蔵に任せる、ファイル名は <code>単位量計量印字記録_{開始日}_{終了日}.pdf</code></td><td>帳票の見た目の判断を人が下した</td></tr>
+<tr><td>12-17</td><td>「目視確認しました。」「差はないよ」</td><td>帳票の最終の確認(第 9 章に限界を書く)</td></tr>
+<tr><td>全期間</td><td>「プッシュで」「pushして」の指示 7 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 回(push は人の指示があったときだけ)</td><td>外部への公開を人が握った</td></tr>
+</table>
+
+<h2 id="s4">4. テスト結果</h2>
+<h3>最終の実行結果(2026-12-17、この文書を書く時点で取り直した)</h3>
+<table>
+<tr><th>項目</th><th>結果</th><th>札</th></tr>
+<tr><td>Vitest(単体・統合・画面)</td><td>ファイル 142 通過・1 スキップ(計 143)。テスト 2,668 通過・3 スキップ・0 失敗。所要 65.10 秒。</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>カバレッジ(ファイルごとに 80% 以上のしきい値、終了コード 0)</td><td>Statements 99.29%、Branches 96.48%、Functions 100%、Lines 99.61%</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>Playwright(実ブラウザ)</td><td>56 通過、失敗なし。テストの実行は 1.8 分(Playwright の表示。サーバーのビルド・起動の時間は含まない)。spec ファイルは 13 本。</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+</table>
+<p class="note">スキップの 3<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 件は、目視比較用の PDF を書き出すテスト(環境変数 <code>REPORT_SAMPLES=1</code> のときだけ動く)です。失敗を隠すためのスキップではありません。</p>
+<h3>段階ごとの件数の推移</h3>
+<p>各 spec の最後の全体確認の時点の件数です。各時点のコミットを checkout して取り直してはいません。<b>この推移は「報告」</b>(各 spec の <code>tasks.md</code> の記録)です。最後だけ実測です。</p>
+<h4>自動テスト(Vitest)の通過件数</h4>
+<div class="bars"><div class="bar-row"><span class="lab">foundation</span><div class="track"><div class="fill h" style="width:23.5%"></div></div><span class="val">628 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">master-data</span><div class="track"><div class="fill h" style="width:40.9%"></div></div><span class="val">1,091 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">shukka-flow</span><div class="track"><div class="fill n" style="width:100%"></div></div><span class="val"> <span class="tag n" title="記録がない">記録なし</span></span></div><div class="bar-row"><span class="lab">tanniryo-calc</span><div class="track"><div class="fill h" style="width:80.7%"></div></div><span class="val">2,152 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">report-pdf(最終)</span><div class="track"><div class="fill j" style="width:100%"></div></div><span class="val">2,668 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div></div>
+<p class="note">shukka-flow の完了時の Vitest 件数は記録がありません(<code>tasks.md</code> には E2E 39 件<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>だけ)。途中の 5.3 のレビュー報告に「82 ファイル・1,557 テスト」<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>とありますが、完了時点の値ではないので棒にしていません。</p>
+<h4>実ブラウザの動作テスト(Playwright)の件数</h4>
+<div class="bars"><div class="bar-row"><span class="lab">foundation</span><div class="track"><div class="fill h" style="width:12.5%"></div></div><span class="val">7 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">master-data</span><div class="track"><div class="fill h" style="width:37.5%"></div></div><span class="val">21 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">shukka-flow</span><div class="track"><div class="fill h" style="width:69.6%"></div></div><span class="val">39 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">tanniryo-calc</span><div class="track"><div class="fill h" style="width:83.9%"></div></div><span class="val">47 <span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></span></div><div class="bar-row"><span class="lab">report-pdf(最終)</span><div class="track"><div class="fill j" style="width:100%"></div></div><span class="val">56 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div></div>
+<p class="note">件数は spec が増えるたびに累計で増えています(各 spec のテストを全部あわせた数)。E2E は全 spec で 1 つの一時 DB を共有し、各テストは自分が作ったデータを画面から消して、業務テーブルを空に戻します。</p>
+
+<h2 id="s5">5. 数字で見る</h2>
+<h3>コードの量</h3>
+<div class="bars"><div class="bar-row"><span class="lab">実装 domain</span><div class="track"><div class="fill j" style="width:20.7%"></div></div><span class="val">5,849 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">実装 server</span><div class="track"><div class="fill j" style="width:18.5%"></div></div><span class="val">5,216 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">実装 ui</span><div class="track"><div class="fill j" style="width:15.1%"></div></div><span class="val">4,251 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">実装 app</span><div class="track"><div class="fill j" style="width:4.2%"></div></div><span class="val">1,191 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">実装 src 直下</span><div class="track"><div class="fill j" style="width:0.6%"></div></div><span class="val">14 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">テスト src/**</span><div class="track"><div class="fill s" style="width:100%"></div></div><span class="val">28,191 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">テスト tests/</span><div class="track"><div class="fill s" style="width:13.7%"></div></div><span class="val">3,866 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div><div class="bar-row"><span class="lab">テスト e2e/</span><div class="track"><div class="fill s" style="width:8.5%"></div></div><span class="val">2,387 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></span></div></div>
+<table>
+<tr><th>区分</th><th>行数</th><th>札</th><th>数えた範囲</th></tr>
+<tr><td>実装コード(src、テスト除く)</td><td class="num">16,521</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>git ls-files</code> のうち <code>src/</code> 以下の <code>.ts</code> <code>.tsx</code> <code>.css</code>(<code>*.test.*</code> を除く)。DB のサンプルデータ定義(<code>src/server/db/seed</code>)を含む</td></tr>
+<tr><td>テストコード</td><td class="num">34,444</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>src/**/*.test.ts(x)</code> 28,191 + <code>tests/</code> 3,866 + <code>e2e/</code> 2,387。共通ヘルパーとフィクスチャを含む</td></tr>
+<tr><td>テストと実装の比</td><td class="num">2.08</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>34,444 ÷ 16,521</td></tr>
+<tr><td>設計・調査の文書</td><td class="num">6,760</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>.kiro/specs/**/*.md</code> 5,810 + <code>.kiro/steering/*.md</code> 231 + <code>docs/legacy-analysis/</code> 719</td></tr>
+<tr><td>(参考)DB マイグレーション SQL</td><td class="num">125</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>migrations/*.sql</code> 3 ファイル<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。実装には含めていない</td></tr>
+<tr><td>(参考)スクリプト</td><td class="num">63</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>scripts/</code>。実装には含めていない</td></tr>
+</table>
+<p class="note">除外したもの: <code>node_modules</code>、<code>.next</code>、<code>coverage</code>、<code>test-results</code>、<code>data</code>、<code>logs</code>(<code>.gitignore</code> の対象)。<code>assets/fonts</code> のフォントと設定ファイルも数えていません。行数は <code>wc -l</code> の値で、空行とコメントを含みます。</p>
+
+
+<h3>作業時間(推定)</h3>
+<p>会話の記録(<code>.jsonl</code>)の人とエージェントのやりとりの時刻から、<b>前後の間隔が 10 分以内の連続を「作業中」とみなして合算</b>しました。記録された時刻は実測ですが、「10 分」という線引きは私の設定なので、<b>全体の札は推定</b>です。
+範囲は、最初の発言(12-09 13:31)から、最後のコミット(12-17 17:32、利用者の「プッシュで」の直後)までです。このまとめを作る作業(最後のコミットのあと)は含めていません。</p>
+<table>
+<tr><th>区間</th><th>暦上の経過</th><th>作業時間(10 分以内)</th><th>しきい値を 5 分〜30 分にした場合</th></tr>
+<tr><td>12-09 13:31 〜 12-17 17:32(5 日分の作業)</td><td class="num">約 8 日 4 時間 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td class="num"><b>約 22.5 時間</b>(22 時間 31 分) <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">16.1〜26.4 時間 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td></tr>
+</table>
+<table>
+<tr><th>日(JST)</th><th>作業時間(10 分以内)</th><th>コミット数</th><th>主な作業(コミットの内容から)</th></tr>
+<tr><td>12-09</td><td class="num">2 時間 34 分 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">34 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>セットアップ、現行の調査、discovery、foundation の仕様と実装の前半</td></tr>
+<tr><td>12-10</td><td class="num">4 時間 54 分 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">45 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>foundation の完了、master-data の仕様と実装</td></tr>
+<tr><td>12-11</td><td class="num">0 時間 39 分 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">2 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>レビュー指摘の説明の依頼と回答、shukka-flow の要件・設計(コミットは 2 件)</td></tr>
+<tr><td>12-16</td><td class="num">8 時間 35 分 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">75 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>shukka-flow の実装と検証、tanniryo-calc の仕様から実装まで、start.bat</td></tr>
+<tr><td>12-17</td><td class="num">5 時間 47 分 <span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td class="num">33 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>report-pdf の仕様・実装・検証、DB・帳票の運用の確認、目視確認(最後のコミットまで)</td></tr>
+</table>
+<p class="note">日ごとの分は切り捨てです。5 日分を足すと 22 時間 29 分で、上の合計(22 時間 31 分)と 2 分ずれます。12-12〜12-15 は記録に動きがありません。</p>
+<h4>作業時間に含めなかった長い空き</h4>
+<table>
+<tr><th>空きの区間(JST)</th><th>長さ</th><th>原因</th></tr>
+<tr><td>12-11 12:02 → 12-16 10:15</td><td class="num">4 日 22 時間 13 分 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>記録なし(人が離れていた期間とみられるが、理由は記録から分からない)</td></tr>
+<tr><td>12-09 18:07 → 12-10 09:46</td><td class="num">15 時間 39 分 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>夜間(人が席を外した時間と見ているが、記録なし)</td></tr>
+<tr><td>12-10 20:55 → 12-11 09:41</td><td class="num">12 時間 46 分 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>夜間(同上)</td></tr>
+<tr><td>12-17 00:33 → 12-17 09:15</td><td class="num">8 時間 41 分 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>夜間(同上)</td></tr>
+<tr><td>12-09 17:01 → 18:01</td><td class="num">1 時間 0 分 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>利用上限に達した通知(17:01)と、リセットの通知(18:01)が記録にある</td></tr>
+</table>
+<p class="note">サブエージェントの完了通知で、実行時間が 10 分を超えたものは 13 件<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>、最長は 35.5 分<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>でした。その間、主会話の記録に動きが無いと、10 分の線で落ちるので、10 分の見積もりは少なめに出ている可能性があります(5 分〜30 分の幅は、その不確かさの目安です)。
+人が画面を見て考えていた時間は、記録から分かりません。サブエージェントの時間の合計(19.6 時間<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>)は並列の重なりを含むので、ここには足していません。</p>
+
+<h3>エージェントの作業</h3>
+<table>
+<tr><th>項目</th><th>値</th><th>札</th><th>注</th></tr>
+<tr><td>サブエージェントの数</td><td class="num">309</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>完了通知の task-id の種類。Agent ツールの呼び出しは 308 回。通知は全部で 336 通<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>(うち 26 の task-id<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>は複数回通知)</td></tr>
+<tr><td>サブエージェントのトークン合計(通知の単純な合計)</td><td class="num">33,597,916</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td><td>通知 333 通<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>の <code>subagent_tokens</code> を足した値。同じ task-id の重複通知を含む</td></tr>
+<tr><td>サブエージェントのトークン合計(task-id ごとの最大値)</td><td class="num">30,362,740</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td><td>重複を除いた値。キャッシュの読み込みが含まれるかは、通知からは分からない</td></tr>
+<tr><td>進行役(この会話)のトークン</td><td class="num"><span class="tag n" title="記録がない">記録なし</span></td><td><span class="tag n" title="記録がない">記録なし</span></td><td>上の合計には含まれない。集計していない</td></tr>
+<tr><td>サブエージェントのツール呼び出しの合計</td><td class="num">4,502</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td><td>通知の <code>tool_uses</code> の合計</td></tr>
+<tr><td>サブエージェントの実行時間の合計</td><td class="num">19.6 時間</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td><td>通知の <code>duration_ms</code> の合計。並列に動いた分も足しているので、壁時計の時間ではない。通知に時間が無い 3 通<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>は除く</td></tr>
+<tr><td>実装担当の「レビュー依頼」の報告</td><td class="num">166 回</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td><td>通知の本文にある <code>STATUS: READY_FOR_REVIEW</code> の数</td></tr>
+<tr><td>レビュー担当の判定</td><td class="num">136 件</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>通知の本文の <code>VERDICT</code> を集計。APPROVED 111、REJECTED 25、NEEDS_FIXES 1(判定の中身は報告。再レビューと重複通知を含む)</td></tr>
+</table>
+<h3>主会話のツール呼び出し(サブエージェント内は含まない)</h3>
+<p>Bash 536、Agent 308、Read 31、Write 42、SendMessage 25、Skill 22、Edit 20、Grep 20、PowerShell 15、AskUserQuestion 6、Glob 3、Monitor 1 <span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。
+実装の大半はサブエージェントが書くので、進行役の Write と Edit は少なくなっています。</p>
+<h3>人の発言</h3>
+<table>
+<tr><th>区分</th><th>回数</th><th>札</th><th>内容</th></tr>
+<tr><td>人の発言の合計</td><td class="num">63</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>会話の記録(<code>.jsonl</code>)から、人が入力した発言だけを数えた(ツールの結果・自動通知・スキルの展開文は除く)。この文書を頼んだ発言を含む</td></tr>
+<tr><td>うち、スラッシュコマンドの起動</td><td class="num">15</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td><code>/kiro-*</code> の起動</td></tr>
+<tr><td>うち、「OK」だけの合図</td><td class="num">31</td><td><span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td>「進めて」「進んで」「承認」「次で」「プッシュで」「1で」「A」など。件数は実測の記録を、分類は私の判断で分けた</td></tr>
+<tr><td>うち、実質の判断・指示・質問</td><td class="num">17</td><td><span class="tag s" title="会話から数えた、または見積もった値">推定</span></td><td>方針の決定、質問への回答、差し戻し、運用の相談など。同じく分類は私の判断</td></tr>
+<tr><td>(別)選択式の質問(AskUserQuestion)</td><td class="num">6</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td><td>人の回答は、ツールの結果として記録されるので、上の発言数には入っていない</td></tr>
+</table>
+
+<h3>共通の比較表(他のツールの資料と並べる用)</h3>
+<table>
+<tr><th>項目</th><th>値</th><th>札</th></tr>
+<tr><td>コミット数</td><td>189</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>最初〜最後のコミットの時間の幅</td><td>8 日 3 時間 59 分(2026-12-09 13:32:50 → 2026-12-17 17:32:23、+0900)</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>作業時間(会話の記録で、間隔 10 分以内を合算)</td><td>約 22.5 時間(5 分〜30 分の線なら 16.1〜26.4 時間)。人が画面を見て考えていた時間は含まれない</td><td><span class="tag s" title="会話から数えた、または見積もった値">推定</span></td></tr>
+<tr><td>自動テストの件数(通過／スキップ／失敗)</td><td>2,668 ／ 3 ／ 0</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>実ブラウザの動作テストの件数</td><td>56(通過。失敗 0)</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>実装コード(src 相当)の行数</td><td>16,521</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>テストコードの行数</td><td>34,444</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>設計・調査の文書の行数</td><td>6,760</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>サブエージェント(または並列の作業者)の数</td><td>309</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>人の発言の回数(うち「OK」だけの合図)</td><td>63(うち 31)</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>(合図の分類は<span class="tag s" title="会話から数えた、または見積もった値">推定</span>)</td></tr>
+<tr><td>サブエージェントのトークンの合計</td><td>33,597,916(重複通知を除くと 30,362,740。進行役の分は含まれない)</td><td><span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span></td></tr>
+<tr><td>旧 DB を移行して、全件・全列が一致したか</td><td>実施せず(旧 DB はサンプルのみで、移行は対象外と roadmap に明記)</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+<tr><td>独立したコードレビューをしたか</td><td>した(レビュー担当の判定 136 件)。ただし report-pdf の一部のタスクは省略し、自分の変異確認で代えた(第 9 章)</td><td><span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span></td></tr>
+</table>
+
+<h2 id="s6">6. 何が効率的だったか</h2>
+<ul>
+<li><b>1 タスク = 1 コミットの粒度で、後から追える。</b>タスクは「できた状態」を観測できる形で書かれ、コミットは spec 名とタスク番号で並びます。189<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 件のコミットを、spec ごと・タスクごとに読み返せました。</li>
+<li><b>実装と判定を別のエージェントに分けた。</b>実装担当が「レビュー依頼」と報告した 166 回<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>のうち、レビュー担当が REJECTED を返したのは 25 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>(判定の集計。再レビューを含む)。実装担当の自己申告だけでは通らなかった例が実際にありました(第 7 章)。</li>
+<li><b>教訓を <code>tasks.md</code> の Implementation Notes に書き、次のタスクに渡した。</b>たとえば master-data 7.1 で「E2E の DB は全 spec で共有され、起動時の検査が業務テーブルの空を要求する。作ったデータは必ず消す」と書いた結果、後続の tanniryo-calc と report-pdf の E2E も、自分が作ったデータを画面から消す形になりました(この因果は私の見立て<span class="tag s" title="会話から数えた、または見積もった値">推定</span>で、確かめてはいません)。</li>
+<li><b>人の判断が必要な点を、選択式の質問に絞れた。</b>AskUserQuestion は 6 回<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。report-pdf の見た目の 4 点は、4 つの質問と回答だけで決まりました。</li>
+<li><b>実質の人の発言は少なかった。</b>5 つの spec を通して、実質の判断・指示・質問は 17 回<span class="tag s" title="会話から数えた、または見積もった値">推定</span>、「OK」だけの合図は 31 回<span class="tag s" title="会話から数えた、または見積もった値">推定</span>、スラッシュコマンドの起動は 15 回<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> でした。人の仕事の中心は、承認と、見た目・業務の判断でした。</li>
+<li><b>現行ソースを根拠に、別実装で突き合わせた。</b>tanniryo-calc では、本番の読み込みとは別の SQL で入力を作り、計算結果を別実装と全伝票で突き合わせるテストを置きました。読み込みと計算が同じ誤りを隠し合わないための仕掛けです。</li>
+<li><b>最後の spec(report-pdf)が一日で終わった。</b>12-17 の 09:31 から 17:32 までに 33<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 件のコミット。前の 4 つの spec で、土台・テスト基盤・メモが溜まっていたことが大きいと見ています(推定<span class="tag s" title="会話から数えた、または見積もった値">推定</span>)。</li>
+</ul>
+
+<h2 id="s7">7. 途中で見つかった問題</h2>
+<p>「どこで・何が・誰が(人かツールか)どうやって見つけたか」の表です。内容は、<code>tasks.md</code> の記録と会話の記録から拾いました。</p>
+<table>
+<tr><th>どこで</th><th>何が</th><th>誰が</th><th>どうやって / どうなったか</th></tr>
+<tr><td>foundation 8.3</td><td>クリーンなクローンで <code>format:check</code> が 106 ファイル<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>で失敗。Windows の autocrlf で CRLF になり、Prettier の <code>endOfLine: lf</code> と食い違った</td><td>ツール(クリーンなクローンでの全ゲートの実行)</td><td>クリーンなクローンで全ゲートを流す手順で発覚。<code>.gitattributes</code>(<code>* text=auto eol=lf</code>)を追加</td></tr>
+<tr><td>shukka-flow 7.1</td><td>新規バッチの明細表が空になる不具合。Server Component のページが <code>use client</code> のファイルから定数を import すると、値にならない</td><td>ツール(Playwright の実ブラウザのテスト)</td><td>Vitest は Server/Client の境界を通らないので検出できなかった。定数を別ファイルへ移した</td></tr>
+<tr><td>report-pdf 5.3</td><td><code>npm run build</code> が pdfkit の <code>new URL(...)</code> で失敗(<code>ERR_INVALID_ARG_TYPE</code>)。単体テストは通っていた</td><td>進行役(私)</td><td>本番ビルドを実行して発覚。<code>next.config.ts</code> の <code>serverExternalPackages</code> に pdfkit を追加(設計にない変更なので、設計書にも追記)</td></tr>
+<tr><td>report-pdf 3.4、4.2、4.4</td><td>レビューで差し戻し: 文言がテストで固定されていない、関数が長い、ファイル名の開始日と終了日の取り違えを検出できない、など</td><td>ツール(独立レビューのサブエージェント)</td><td>テストを追加し、関数を分割。追加したテストの一部は、変異確認(実装を壊して落ちるかを見る)で効くことを確かめた</td></tr>
+<tr><td>実装担当の報告 ↔ レビューの結果</td><td>実装担当は 166 回<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>「レビュー依頼」と報告したが、レビュー担当は 25 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>を REJECTED にした</td><td>ツール(レビュー担当)</td><td>「テストは通った」という自己申告だけでは、完了にならなかった。食い違いの代表例</td></tr>
+<tr><td>shukka-flow 5.3 の再レビュー</td><td>レビュー担当の報告は「テストは通った(82 ファイル・1,557 件<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>)」「<code>npm run coverage</code> は実行していない」と、確かめた範囲を明記したうえで REJECTED。報告の範囲が狭いと、通ったかどうかの根拠も狭い</td><td>ツール(レビュー担当)</td><td>どこまで確かめた報告かを読んで判断した</td></tr>
+<tr><td>report-pdf 2.4</td><td>計量時刻の区切りが、要件と分析資料では全角空白 2 つ、現行ソースでは半角 2 つで、食い違っていた</td><td>ツール(実装担当が現行ソースを読んで)</td><td>要確認事項として記録。目視確認では「差はない」との回答だった(この項目を個別に見たかは記録なし)</td></tr>
+<tr><td>report-pdf の通しの検証</td><td>検証担当が「現行と見出しの記号と小見出しが違う」と指摘(重要度は Important)</td><td>ツール(独立した検証のサブエージェント)</td><td>利用者の目視確認では「差はない」。どちらが正しいかは、何と見比べたかの記録が無く、突き合わせはできていない(第 9 章)</td></tr>
+<tr><td>進行役の作業(6.4)</td><td>ゲートの実行を背景で走らせ、完了前にログを読んで「空」と誤読した</td><td>進行役(私)</td><td>完了を示すファイルを待つ手順に改めた</td></tr>
+<tr><td>運用(利用者の環境)</td><td>「帳票が出せない」。<code>start.bat</code> で起動した DB に業務データが 1 件も無く、404 で「条件に合う出荷実績がありません」になっていた。さらにサンプル投入は、<code>settings</code> に 7 行<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>あるだけで「データあり」として止まった</td><td>人(利用者の報告)→ 進行役が DB を調べて特定</td><td>DB をバックアップしてから <code>settings</code> を消して投入。テストは全部通っていたのに、「空の DB で起動したときの案内」が無かった</td></tr>
+</table>
+
+<h2 id="s8">8. cc-sdd の優れているところ</h2>
+<p>今回の作業で効いたと言える点だけを挙げます。</p>
+<ul>
+<li><b>承認の段階が明確で、人の関与が少なくて済んだ。</b>要件・設計・タスクの各段階が文書として残り、人は文書を読んで承認するだけで先へ進めた。実質の発言は 17 回<span class="tag s" title="会話から数えた、または見積もった値">推定</span> でした。</li>
+<li><b>タスクに「できた状態」があるので、完了の判定が機械的になった。</b>完了条件がテストの形で書かれ、レビュー担当がそれを見て APPROVED / REJECTED を出せた。判定は 136 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> 残っています。</li>
+<li><b>責務の境界をタスクの注記(<code>_Boundary:_</code>)と ESLint の規則で守れた。</b>層の依存方向を規則で強制したので、後の spec(report-pdf)でも、pdfkit を触るファイルを 1 つに保てました。</li>
+<li><b>実装メモが次の担当に渡る仕組み(Implementation Notes)があった。</b>共有 DB の後始末、Server/Client 境界の落とし穴などが、後続のタスクに引き継がれた。</li>
+<li><b>spec が文書として残るので、後から「なぜこうなったか」を追えた。</b>report-pdf の検証記録(<code>verification.md</code>)には、私が決めた点と未確認の点が分けて書かれ、利用者が確認する対象を絞れました。</li>
+<li><b>自動化できる検証が厚い。</b>カバレッジのしきい値(ファイルごとに 80%)、層の規則、型、書式、ビルド、実ブラウザのテストが、すべて 1 つの手順で回せた。最終は 2,668 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> と 56 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span> が通っています。</li>
+</ul>
+
+<h2 id="s9">9. 限界と課題</h2>
+<div class="card warn">
+<p><b>最も大きな未確認事項: 現行の実機・紙の印字との照合ができていません。</b>
+帳票の目視確認は利用者が行い、「差はない」との回答でした。ただし、<b>何と見比べたか、項目ごとにどうだったかの記録がありません</b>。<code>verification.md</code> の 8 項目<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>は、その一言をもとに全部「同等」と書いたもので、項目ごとに個別に確認した記録ではありません。
+検証担当が指摘した見出しの記号・小見出しの違い(第 7 章)も、これで確定したとは言えません。</p>
+</div>
+<h3>未実施のこと</h3>
+<ul>
+<li><b>旧 DB を移行しての全件・全列の一致検証</b>: 実施していません。旧 DB はサンプルのみで、移行は対象外としたためです。実データがある現場では、別の検証が要ります。</li>
+<li><b>独立レビューの省略</b>: report-pdf の 2.6、3.4・4.2・4.4 の再レビュー、4.3、4.5、5.1〜5.5、6.1〜6.3 は、独立したレビューを省き、私の変異確認で代えました<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>。他の spec で省いたタスクがあったかは、記録なし<span class="tag n" title="記録がない">記録なし</span>です。</li>
+<li><b>人によるコードレビュー</b>: 会話の記録に見当たりません<span class="tag s" title="会話から数えた、または見積もった値">推定</span>。</li>
+<li><b>セキュリティ専用のレビュー</b>: 実施の記録がありません<span class="tag n" title="記録がない">記録なし</span>。</li>
+<li><b>422 と 500 の本番での確認</b>: 単体テストだけで、本番ビルドでは確かめていません。</li>
+<li><b>フォント</b>: 同梱の BIZ UDGothic は、現行(MS ゴシック系)と字形・文字幅が違います。折り返しや縮小の位置が数文字ぶん変わる差は、許容としました。</li>
+</ul>
+<h3>この作業で見えた弱点</h3>
+<ul>
+<li><b>自己申告が信用できない場面がある。</b>実装担当の「READY_FOR_REVIEW」は 166 回<span class="tag h" title="サブエージェントやドキュメントの報告をそのまま書いた値。再確認していない">報告</span>、レビュー担当の REJECTED は 25 件<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>。レビューを外すと、その分の品質が見えなくなります。</li>
+<li><b>仕様の分析資料が誤りを含みうる。</b>計量時刻の区切りは、分析資料が現行ソースと食い違っていました。分析を AI が書き、人が全件を検証したとは限りません。</li>
+<li><b>テストが通っても、運用の初期状態は別問題。</b>空の DB で起動して「帳票が出せない」状態になりました。起動時にデータを入れない設計は正しくても、案内が足りませんでした。</li>
+<li><b><code>start.bat</code> は <code>.next/BUILD_ID</code> があると再ビルドしません。</b>コードを更新したあと、古いビルドのまま起動する恐れがあります(今回は発生していません。コードを読んで気づいた潜在の問題です)。</li>
+<li><b><code>next start</code> はリポジトリの直下から起動する前提</b>です。フォントとマイグレーションを <code>process.cwd()</code> から探すため、別の場所だと PDF が 500 になり、起動も失敗します。</li>
+<li><b>作業が止まった。</b>ネットワークの断(12-16 の人の発言)と、利用上限の通知(記録に 5 行<span class="tag j" title="私がこの作業の中でコマンドを実行して確かめた値">実測</span>、重複を含みうる)があり、再開は人の一言で行いました。</li>
+</ul>
+<h3>数字の限界</h3>
+<ul>
+<li>段階ごとのテスト件数は、各 spec の記録からの転記(報告)です。shukka-flow の件数は記録がありません。</li>
+<li>トークンは、サブエージェント分だけです。進行役の分は含まれません。通知の合計は同じ task-id の重複を含み、キャッシュの読み込みが含まれるかは不明です。</li>
+<li>サブエージェントの実行時間は足し算で、並列の分を含みます。作業時間は、会話の記録の時刻から「間隔 10 分以内」を合算した推定で、線引きしだいで 16.1〜26.4 時間と幅があります。人が実際に画面を見て考えていた時間は、記録から分かりません。</li>
+<li>人の発言の分類(合図か実質か)は、私の判断です。</li>
+<li>他のツールとの比較は、条件(題材・人・モデル・期間)が同じではないので、数字を直接並べて優劣を決めることはできません。</li>
+</ul>
+
+<h2 id="s10">10. どんなプロジェクトに合うか／合いにくいか</h2>
+<div class="cols">
+<div class="card"><h3 style="margin-top:0">合う(今回の経験から)</h3>
+<ul>
+<li>業務ルールが文章にでき、計算結果をテストで確かめられるもの(単位量の計算、採番、合否の判定)</li>
+<li>現行のソースが読めて、仕様の根拠を行番号で示せるもの</li>
+<li>画面が中規模で、機能を 5 つ程度の塊に分けられるもの</li>
+<li>人が、承認と業務の判断に集中できる体制(質問に即答できる人がいる)</li>
+<li>完了の条件を、自動テストで機械的に決められるもの</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">合いにくい(今回の経験から)</h3>
+<ul>
+<li>紙や帳票の見た目を厳密に再現する必要があるもの(最後は人の目が要る)</li>
+<li>旧データの移行・突き合わせが中心のもの(今回は対象外にした)</li>
+<li>仕様が文書にも現行ソースにも無く、担当者の頭の中にだけあるもの</li>
+<li>小さな修正を素早く直したいもの(承認とレビューの手順が重い)</li>
+<li>実機・外部システムとの連携が検証の中心になるもの(今回は扱っていない)</li>
+</ul></div>
+</div>
+<p class="note">ここに書いたのは、今回の題材(1 つの DB、5 つの spec、帳票 2 種類)で見えたことだけです。ほかの規模・題材で同じとは限りません。</p>
+
+<h2 id="s11">11. 次にやること</h2>
+<ol>
+<li><b>帳票を現行の実機の印字と並べ、項目別に結果を残す。</b><code>.kiro/specs/report-pdf/verification.md</code> の記入欄を、「何と見比べたか」を添えて埋め直す。見出しの記号・小見出し・計算式の文面は、とくに見る。</li>
+<li><b>実運用の初期データの方針を決める。</b>実データを入れるのか、旧 DB を移行するのか。移行するなら、全件・全列の一致検証を別に作る。</li>
+<li><b><code>start.bat</code> の再ビルドの判定を直すか、手順書に書く。</b>空の DB で起動したときの案内(サンプル投入の方法)も README に足す。</li>
+<li>422 と 500 の応答を、本番ビルドで確かめる。</li>
+<li>独立レビューを省いたタスクを、あとから独立のレビューにかける。</li>
+<li>軽い文言の不整合(要件 7.7・7.8 と 5.3 の表現、<code>padStart(2)</code> の重複)を直す。</li>
+<li>他のツールと比べるときは、第 5 章の「共通の比較表」と同じ行・同じ札で、同じ題材の数字を取る。</li>
+</ol>
+<p class="note">この文書は <code>docs/process/legacy-rebuild-summary.html</code> に置いた 1 ファイルです。コミットも push もしていません。</p>
+
+</main>
+</div>
+</body>
+</html>
