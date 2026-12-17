@@ -162,7 +162,7 @@
   - _Depends: 4.4, 5.1, 5.2_
   - _Requirements: 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.10_
 
-- [ ] 5.4 (P) 納入書のプレビュー画面を作る
+- [x] 5.4 (P) 納入書のプレビュー画面を作る
   - 伝票キーを検証し、不正・見つからないときは、出荷実績の画面へ戻るリンクと日本語のメッセージを出す。載せられるときは 5.2 の部品で PDF を表示する
   - 完了条件: ページのテストで、キー不正・見つからない・載せられるの 3 ケースの表示と、ダウンロードのリンクのファイル名を確認できる
   - _Boundary: app/report/nonyusho (page)_
@@ -231,3 +231,4 @@
 - 5.1: 本番ビルドで pdfkit・fontkit・フォントとも動いた(`next.config.ts` は変更なし、`serverExternalPackages` 不要、R-1 解消)。ただしフォントは `process.cwd()` 基準なので `next start` はリポジトリのルートで起動する前提(運用で守る)。ルートのテストは 2 ルート共通の `src/app/api/report/route.test.ts` 1 本(`// @vitest-environment node`、`openTempDb` + `registerDb`)。応答の組み立ては `src/app/api/report/_lib/responses.ts` に共通化。500 は `getLogger().error` に詳細を残し本文は定型文のみ。422/500 は本番では未確認(単体テストで確認)。5.1 は独立レビューを省き、download 判定・422 の状態・Cache-Control の変異でテストが落ちることを親が直接確認して代えた。
 - 5.2: `PdfPreview` の props は `pdfSrc / downloadHref / fileName(iframe の title) / skipped{label,reason} / warnings{label,lines} / backHref / backLabel`。ダウンロードのリンクに `download` 属性は付けず、`?download=1` でサーバーが attachment を返す前提。見出しは h2 から(呼び出し側のページに h1)。色は ResultView と同じ直書きの値を再利用(CSS 変数は無い)。表示だけの部品のため独立レビューは省き、実装の目視とテスト 9 件の通過で代えた。
 - 5.3: ページ(Server Component)が `prepareTanniryoReport` を import すると pdfkit 0.21 の ICC パス(`new URL(...)`)がページのバンドルで解決できず `npm run build` が失敗した(API ルートは同じ連鎖でも通っていた)。`next.config.ts` の `serverExternalPackages` に `pdfkit` を追加して解消(R-1 の対処。設計の「next.config.ts 変更なし」の例外)。親が `next start` + seed の DB で、単位量・納入書の PDF 取得とプレビューの iframe を確認済み。代替案は `tanniryo-report.ts` を準備と描画に分けること。「PDF を出力」リンクの文言は `ResultView.tsx` 内の定数(`messages.ts` は境界外のため)。5.3 は独立レビューを省き、本番での動作確認とテストの通過(全体 2644 件)で代えた。
+- 5.4: 戻るリンクは固定の `/shukka/tickets`。`ticket` は `prepareNonyusho` が ok のときだけ `encodeURIComponent` して iframe とダウンロードに使い、他のクエリは引き継がない。5.2 と同じく表示だけの画面のため独立レビューは省き、実装の目視と全体 2653 件の通過で代えた。
