@@ -1,17 +1,30 @@
-import type { PrintColumn, PrintHeader } from '@/domain/tanniryo/types';
-import { fitText, type Align, type TextCommand } from './draw';
+import type {
+  PrintCell,
+  PrintColumn,
+  PrintHeader,
+  PrintRow,
+  PrintRowId,
+  PrintTable,
+} from '@/domain/tanniryo/types';
+import { estimateWidth, fitText, type Align, type RectCommand, type TextCommand } from './draw';
 import {
+  FAILED_FRAME,
   HEADER_ITEMS,
   TANNIRYO_FONT,
   TANNIRYO_INNER,
   TANNIRYO_SIZE,
   type HeaderItemKey,
 } from './layout-constants';
-import type { TicketSizing } from './tanniryo-layout';
+import {
+  flattenRows,
+  type RowPlacement,
+  type TicketLayout,
+  type TicketSizing,
+} from './tanniryo-layout';
 
 /**
  * 単位量計量印字記録のページ描画(現行 TanniryoPrint の DrawTitle / DrawHeader / DrawRetsuMidashi)。
- * このファイルの部分: タイトル・右上の通し番号と会社名・ヘッダ・列見出し(2.4)。
+ * このファイルの部分: タイトル・右上の通し番号と会社名・ヘッダ・列見出し(2.4)、表の行(2.5)。
  * 長さは u(1/100 インチ)、文字の大きさは pt。罫線は tanniryo-rules が担当する。
  */
 
@@ -173,4 +186,167 @@ export function drawColumnHeadings(
   sizing: TicketSizing,
 ): readonly TextCommand[] {
   return [...drawFixedHeadings(sizing), ...drawMaterialHeadings(columns, sizing)];
+}
+
+// ============================================================
+// 2.5 表の行(現行 DrawHyo / DrawAtai / DrawFugokakuWaku)
+// ============================================================
+
+/** 単位の欄の左右の余白は、値のセルの半分(現行の SERU_YOHAKU / 2) */
+const FIXED_CELL_PADDING = CELL_PADDING / 2;
+const POINTS_PER_INCH = 72;
+const U_PER_INCH = 100;
+/**
+ * 文字の行の高さ ÷ 文字の大きさ。現行は Font.GetHeight(MS ゴシック系で 1.0 に近い)。
+ * 同梱フォント(BIZ UDGothic)の行間は 1.0 em として見積もる。
+ */
+const LINE_HEIGHT_RATIO = 1;
+
+export type RowCommand = TextCommand | RectCommand;
+
+/**
+ * 骨材の区分(細骨材 4・粗骨材 5)。出所は tanniryo-calc の print-rows.ts の AGGREGATE_KINDS
+ * (上流は変更しないので、描画側に同じ定義を置く)。
+ */
+const AGGREGATE_KINDS: readonly number[] = [4, 5];
+/** 骨材の列を区分ごとに結合する行(現行の IsKetsugo: TanniA・TanniB・Sa・HanteiKijun・Hantei)。 */
+const MERGED_ROW_IDS: readonly PrintRowId[] = ['A', 'B', 'diff', 'kijun', 'verdict'];
+
+/**
+ * 値のセルを中央寄せにするか。結合する行の骨材の列は、区分に列が 1 つだけでも中央寄せ
+ * (現行は MakeKetsugoHani が Su=1 の範囲も作り、DrawAtai が中央寄せにする)。
+ */
+function isCentered(row: PrintRow, column: PrintColumn | undefined): boolean {
+  return (
+    column !== undefined && MERGED_ROW_IDS.includes(row.id) && AGGREGATE_KINDS.includes(column.kind)
+  );
+}
+
+/** 行の上端・高さと、左右(x・幅)から作る枠。 */
+function cellRect(placement: RowPlacement, x: number, width: number): Rect {
+  return { x, y: placement.top, width, height: placement.height };
+}
+
+/**
+ * 材料の欄の大見出しを描く行か。ページ先頭の行、前の行と見出しが変わる行、ブロックの先頭の行。
+ * previous は同じページの 1 つ前の行(ページ先頭なら undefined)。
+ */
+function showsMainHeading(
+  rows: readonly PrintRow[],
+  placement: RowPlacement,
+  previous: RowPlacement | undefined,
+): boolean {
+  if (previous === undefined) return true;
+  if (rows[previous.rowIndex]!.title !== rows[placement.rowIndex]!.title) return true;
+  return previous.blockNo !== placement.blockNo;
+}
+
+/** 左の 3 欄(材料の大見出し・単位・バッチ)。 */
+function drawFixedColumns(
+  row: PrintRow,
+  placement: RowPlacement,
+  sizing: TicketSizing,
+  showMainHeading: boolean,
+): readonly (TextCommand | null)[] {
+  const size = sizing.bodyFontSize;
+  const unitLeft = TANNIRYO_INNER.left + TANNIRYO_SIZE.materialWidth;
+  const batchLeft = unitLeft + TANNIRYO_SIZE.unitWidth;
+  const material = cellRect(
+    placement,
+    TANNIRYO_INNER.left + CELL_PADDING,
+    TANNIRYO_SIZE.materialWidth - CELL_PADDING * 2,
+  );
+  const unit = cellRect(
+    placement,
+    unitLeft + FIXED_CELL_PADDING,
+    TANNIRYO_SIZE.unitWidth - CELL_PADDING,
+  );
+  const batch = cellRect(
+    placement,
+    batchLeft + FIXED_CELL_PADDING,
+    TANNIRYO_SIZE.batchWidth - CELL_PADDING,
+  );
+  return [
+    showMainHeading ? makeText(row.title, material, 'left', size, TEXT_MIN_FONT) : null,
+    makeText(row.unit, unit, 'center', size, NO_MIN_FONT),
+    makeText(row.batchNo === null ? '' : String(row.batchNo), batch, 'right', size, TEXT_MIN_FONT),
+  ];
+}
+
+/** 不合格の文字を囲む枠。文字の幅(描いた大きさでの見積り)と行の高さ(本文の大きさ)から決める。 */
+function failedFrame(text: TextCommand, sizing: TicketSizing): RectCommand {
+  const margin = FAILED_FRAME.margin;
+  const textWidth = estimateWidth(text.text, text.fontSize);
+  const lineHeight = ((sizing.bodyFontSize * LINE_HEIGHT_RATIO) / POINTS_PER_INCH) * U_PER_INCH;
+  const height = Math.min(text.height, lineHeight) + margin;
+  const x =
+    text.align === 'center'
+      ? text.x + (text.width - textWidth) / 2 - margin
+      : text.x + text.width - textWidth - margin;
+  return {
+    kind: 'rect',
+    x,
+    y: text.y + (text.height - height) / 2,
+    width: textWidth + margin * 2,
+    height,
+    lineWidth: FAILED_FRAME.lineWidth,
+  };
+}
+
+/** 値のセル 1 つ。結合セルの先頭は結合範囲の中央、通常は右寄せ。不合格は太字と枠。 */
+function drawValueCell(
+  cell: PrintCell,
+  centered: boolean,
+  index: number,
+  placement: RowPlacement,
+  sizing: TicketSizing,
+): readonly RowCommand[] {
+  if (cell.covered) return [];
+  const span = Math.max(1, Math.min(cell.colSpan, sizing.columnCount - index));
+  const rect = cellRect(
+    placement,
+    sizing.columnLeft + sizing.columnWidth * index + CELL_PADDING,
+    sizing.columnWidth * span - CELL_PADDING * 2,
+  );
+  const align: Align = centered || cell.colSpan >= 2 ? 'center' : 'right';
+  const text = makeText(cell.text, rect, align, sizing.bodyFontSize, TEXT_MIN_FONT, cell.failed);
+  if (text === null) return [];
+  return cell.failed ? [text, failedFrame(text, sizing)] : [text];
+}
+
+function drawRow(
+  row: PrintRow,
+  columns: readonly PrintColumn[],
+  placement: RowPlacement,
+  sizing: TicketSizing,
+  showMainHeading: boolean,
+): readonly RowCommand[] {
+  const values = row.cells
+    .slice(0, sizing.columnCount)
+    .flatMap((cell, index) =>
+      drawValueCell(cell, isCentered(row, columns[index]), index, placement, sizing),
+    );
+  return [...compact(drawFixedColumns(row, placement, sizing, showMainHeading)), ...values];
+}
+
+/**
+ * 伝票の pageInTicket ページ目に置かれた行を描く(罫線は tanniryo-rules)。
+ * 行の位置は layout.rows の top・height。該当する行がないページは空。
+ */
+export function drawTableRows(
+  table: PrintTable,
+  layout: TicketLayout,
+  pageInTicket: number,
+): readonly RowCommand[] {
+  const rows = flattenRows(table);
+  const onPage = layout.rows.filter((placement) => placement.pageInTicket === pageInTicket);
+  return onPage.flatMap((placement, n) =>
+    drawRow(
+      rows[placement.rowIndex]!,
+      table.columns,
+      placement,
+      layout.sizing,
+      showsMainHeading(rows, placement, onPage[n - 1]),
+    ),
+  );
 }
